@@ -23,6 +23,10 @@ defineProps<{
         <template v-else-if="icon === 'eye'">
           <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="2.5"/>
         </template>
+        <!-- tornado -->
+        <template v-else-if="icon === 'tornado'">
+          <path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2"/>
+        </template>
         <!-- compass -->
         <template v-else>
           <circle cx="12" cy="12" r="9"/><path d="m15 9-4 2-2 4 4-2 2-4Z"/>

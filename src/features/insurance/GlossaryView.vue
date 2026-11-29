@@ -10,32 +10,42 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import InsuranceTabStrip from './components/InsuranceTabStrip.vue'
-import MetricInfoPanel from './components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import Card from '@/ui/Card.vue'
 import { useMeta } from '@/composables/useMeta'
-import { EXPLAINERS } from '@/data/insurance-explainers'
-import { TAB_ORDER, TAB_LABELS, TAB_ROUTES, type InsuranceTab, type MetricExplainer } from '@/types/explainer'
+import { EXPLAINERS } from '@/data/explainers'
+import { TAB_ORDER, TAB_LABELS, TAB_ROUTES, type MetricExplainer } from '@/types/explainer'
 
 useMeta(() => ({
   title:       'Glossary — Insurance Intelligence',
   description: 'Every metric, formula, and data source behind the TerraWatch insurance dashboard — one page, fully expanded, calibration-tagged.',
 }))
 
+const SECTION = 'insurance'
+const tabOrder  = TAB_ORDER[SECTION] ?? []
+const tabLabels = TAB_LABELS[SECTION] ?? {}
+const tabRoutes = TAB_ROUTES[SECTION] ?? {}
+
 const query = ref('')
+
+// Only this vertical's entries (the registry in src/data/explainers.ts
+// is shared app-wide — other sections like 'parked' or a future
+// 'tornado' don't belong on this page).
+const insuranceEntries = computed(() =>
+  Object.values(EXPLAINERS).filter((e) => e.section === SECTION),
+)
 
 const grouped = computed(() => {
   const norm = query.value.trim().toLowerCase()
-  const result: Record<InsuranceTab, MetricExplainer[]> = {
-    'overview': [], 'verdict': [], 'map': [], 'ep-curves': [],
-    'parametric': [], 'portfolio': [], 'claims': [],
-    'pipeline': [], 'api': [], 'admin': [],
-  }
-  for (const e of Object.values(EXPLAINERS)) {
+  const result: Record<string, MetricExplainer[]> = {}
+  for (const tab of tabOrder) result[tab] = []
+  for (const e of insuranceEntries.value) {
     if (norm) {
       const haystack = `${e.title} ${e.id} ${e.sourceLine} ${e.observation}`.toLowerCase()
       if (!haystack.includes(norm)) continue
     }
-    result[e.tab].push(e)
+    if (!result[e.tab]) result[e.tab] = []
+    result[e.tab]!.push(e)
   }
   return result
 })
@@ -44,7 +54,7 @@ const totalMatches = computed(() =>
   Object.values(grouped.value).reduce((acc, arr) => acc + arr.length, 0),
 )
 
-const totalEntries = computed(() => Object.keys(EXPLAINERS).length)
+const totalEntries = computed(() => insuranceEntries.value.length)
 </script>
 
 <template>
@@ -99,13 +109,13 @@ const totalEntries = computed(() => Object.keys(EXPLAINERS).length)
         <!-- Tab anchor jump links -->
         <nav class="mt-2 -mx-1 px-1 overflow-x-auto scrollbar-thin">
           <ul class="flex items-center gap-1 text-xs whitespace-nowrap">
-            <li v-for="tab in TAB_ORDER" :key="tab">
+            <li v-for="tab in tabOrder" :key="tab">
               <a
                 :href="`#section-${tab}`"
                 class="inline-flex items-center px-2.5 py-1 rounded-md border border-white/5 text-ink-muted hover:text-ink-primary hover:border-white/15 transition-colors"
               >
-                {{ TAB_LABELS[tab] }}
-                <span class="num ml-1.5 text-ink-muted/60">({{ grouped[tab].length }})</span>
+                {{ tabLabels[tab] }}
+                <span class="num ml-1.5 text-ink-muted/60">({{ (grouped[tab] ?? []).length }})</span>
               </a>
             </li>
           </ul>
@@ -114,25 +124,25 @@ const totalEntries = computed(() => Object.keys(EXPLAINERS).length)
 
       <!-- Sections -->
       <section
-        v-for="tab in TAB_ORDER"
+        v-for="tab in tabOrder"
         :key="tab"
         :id="`section-${tab}`"
         class="scroll-mt-32"
       >
         <header class="flex items-end justify-between gap-3 mb-3">
           <h2 class="text-xl font-semibold text-ink-primary">
-            {{ TAB_LABELS[tab] }}
+            {{ tabLabels[tab] }}
             <span class="num text-ink-muted text-base font-normal ml-2">
-              ({{ grouped[tab].length }})
+              ({{ (grouped[tab] ?? []).length }})
             </span>
           </h2>
           <RouterLink
-            :to="TAB_ROUTES[tab]"
+            :to="tabRoutes[tab] ?? '/insurance'"
             class="text-xs text-accent hover:text-accent-deep transition-colors"
           >← Back to live dashboard</RouterLink>
         </header>
 
-        <p v-if="!grouped[tab].length" class="text-ink-muted text-sm italic">
+        <p v-if="!(grouped[tab] ?? []).length" class="text-ink-muted text-sm italic">
           No entries match the current filter.
         </p>
 

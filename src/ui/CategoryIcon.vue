@@ -52,6 +52,10 @@ defineProps<{
         <polyline points="2 17 12 22 22 17"/>
         <polyline points="2 12 12 17 22 12"/>
       </template>
+      <!-- tornado: funnel (matches SidebarNav.vue's tornado icon) -->
+      <template v-else-if="category === 'tornado'">
+        <path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2"/>
+      </template>
       <!-- general / fallback: pen -->
       <template v-else>
         <path d="M12 19h9"/>

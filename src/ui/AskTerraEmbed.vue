@@ -1,11 +1,13 @@
 <script setup lang="ts">
+// Generalized Ask Terra embed — promoted from src/features/travel/AskTerraPanel.vue
+// (Phase 5 of the redesign: "AskTerra everywhere"). Any page can mount this
+// with its own `subject` + `context` instead of the old hardcoded dependency
+// on the travel store. The dedicated multi-turn page at /ask is unaffected.
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { storeToRefs } from 'pinia'
 import Card from '@/ui/Card.vue'
 import Button from '@/ui/Button.vue'
 import { useAuthStore } from '@/stores/auth'
-import { useTravelStore } from '@/stores/travel'
 import {
   askTerra,
   AskTerraAuthRequiredError,
@@ -14,9 +16,19 @@ import {
 } from '@/services/askTerra'
 import { en } from '@/i18n/en'
 
+const props = defineProps<{
+  // One-line label for what's being asked about, e.g. "Trip to Bali,
+  // Jun 1-7" or "Tornado risk near Dallas County, TX".
+  subject: string
+  // Whatever structured facts this page already has — sent verbatim to
+  // the ask-terra edge function as context for the explanation.
+  context: Record<string, unknown>
+  // True while the caller's own data isn't ready yet (e.g. no verdict
+  // computed, no location resolved) — disables the ask button.
+  disabled?: boolean
+}>()
+
 const auth = useAuthStore()
-const travel = useTravelStore()
-const { request, verdict } = storeToRefs(travel)
 
 const response = ref<AskTerraResponse | null>(null)
 const loading = ref(false)
@@ -24,12 +36,12 @@ const error = ref<string | null>(null)
 const quotaMessage = ref<string | null>(null)
 
 async function run() {
-  if (!request.value || !verdict.value) return
+  if (props.disabled) return
   loading.value = true
   error.value = null
   quotaMessage.value = null
   try {
-    response.value = await askTerra(request.value, verdict.value)
+    response.value = await askTerra(props.subject, props.context)
   } catch (e) {
     if (e instanceof AskTerraQuotaError) {
       quotaMessage.value = e.message || en.askTerra.quota
@@ -83,7 +95,7 @@ async function run() {
         <Button
           variant="primary"
           size="md"
-          :disabled="loading || !verdict"
+          :disabled="loading || !!disabled"
           @click="run"
         >
           {{ loading ? en.askTerra.thinking : en.askTerra.cta }}

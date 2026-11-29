@@ -5,7 +5,7 @@
 // Five of these render the value-chain narrative on /insurance/pipeline.
 
 import { RouterLink } from 'vue-router'
-import CalibrationBadge from './CalibrationBadge.vue'
+import CalibrationBadge from '@/ui/CalibrationBadge.vue'
 import type { Calibration } from '@/types/explainer'
 
 defineProps<{

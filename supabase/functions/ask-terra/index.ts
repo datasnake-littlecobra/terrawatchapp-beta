@@ -19,25 +19,14 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-interface Reason {
-  source: string
-  tone: string
-  headline: string
-  detail?: string
-}
-
+// Generic payload: `subject` is a one-line label for what's being asked
+// about (a trip, a location's hazard mix, a tornado-hub metric, ...);
+// `context` is whatever structured facts the calling page has on hand.
+// This replaced a travel-trip-specific shape (destination/window/verdict
+// fields) so any page can embed Ask Terra, not just the travel advisory.
 interface AskPayload {
-  destination: { lat: number; lon: number; label: string; country: string }
-  window: { start: string; end: string }
-  context: {
-    safetyScore: number
-    verdict: 'go' | 'caution' | 'reconsider'
-    reasons: Reason[]
-    kpPeak: number
-    recentQuakeCount: number
-    historicalQuakeCount: number
-    coastal: boolean
-  }
+  subject: string
+  context: Record<string, unknown>
 }
 
 function json(body: unknown, status = 200): Response {
@@ -52,26 +41,20 @@ function today(): string {
 }
 
 function buildPrompt(p: AskPayload): string {
-  const reasons = p.context.reasons
-    .map((r) => `- [${r.source} / ${r.tone}] ${r.headline}${r.detail ? `: ${r.detail}` : ''}`)
-    .join('\n')
   return [
-    `Destination: ${p.destination.label}, ${p.destination.country} (${p.destination.lat.toFixed(3)}, ${p.destination.lon.toFixed(3)})`,
-    `Window: ${p.window.start} → ${p.window.end}`,
-    `Deterministic verdict: ${p.context.verdict} (${p.context.safetyScore}/100)`,
-    `Peak Kp: ${p.context.kpPeak.toFixed(1)}`,
-    `Recent quakes (last 72h): ${p.context.recentQuakeCount}`,
-    `Historical M4.5+ (5y): ${p.context.historicalQuakeCount}`,
-    `Coastal: ${p.context.coastal ? 'yes' : 'no'}`,
+    `Subject: ${p.subject}`,
     '',
-    'Weighted reasons:',
-    reasons || '- none notable',
+    'Structured facts (from TerraWatch\'s own deterministic data, not a model guess):',
+    JSON.stringify(p.context, null, 2),
   ].join('\n')
 }
 
-const SYSTEM_PROMPT = `You are Terra, TerraWatch's travel-advisory assistant.
-Given deterministic scoring data about a trip, produce a short conversational
-explanation for a non-expert traveler. Be honest about risk but not alarmist.
+const SYSTEM_PROMPT = `You are Terra, TerraWatch's data-explainer assistant.
+You're handed a subject (a trip, a location's hazard mix, a metric on some
+page of the app) and a JSON blob of deterministic facts TerraWatch already
+computed. Produce a short conversational explanation of what those facts
+mean for a non-expert reader. Be honest about risk but not alarmist, and
+never invent a fact that isn't in the JSON.
 
 Return STRICT JSON matching:
 {
@@ -79,9 +62,8 @@ Return STRICT JSON matching:
   "highlights": string[] // 2-4 short bullets, each <= 14 words, actionable
 }
 
-Do not include any text outside the JSON object. Do not recommend travel if
-the verdict is "reconsider". Prefer concrete actions (pack, reschedule,
-monitor) over generic advice.`
+Do not include any text outside the JSON object. Prefer concrete actions or
+observations over generic advice.`
 
 async function callAnthropic(payload: AskPayload): Promise<{ narrative: string; highlights: string[] }> {
   if (!ANTHROPIC_API_KEY) {
@@ -165,8 +147,8 @@ serve(async (req) => {
   } catch {
     return json({ error: 'Invalid JSON body' }, 400)
   }
-  if (!payload?.destination || !payload?.context) {
-    return json({ error: 'Missing destination or context' }, 400)
+  if (!payload?.subject || !payload?.context) {
+    return json({ error: 'Missing subject or context' }, 400)
   }
 
   let result: { narrative: string; highlights: string[] }

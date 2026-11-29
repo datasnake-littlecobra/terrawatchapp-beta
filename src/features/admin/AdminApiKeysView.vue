@@ -14,7 +14,7 @@ import {
   type ApiKeyRow,
   type CreatedKey,
 } from '@/services/apiKeys'
-import MetricInfoPanel from '@/features/insurance/components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 
 const keys = ref<ApiKeyRow[]>([])
 const loading = ref(true)

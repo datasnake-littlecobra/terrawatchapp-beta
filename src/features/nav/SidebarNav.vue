@@ -20,13 +20,19 @@ interface NavItem {
   soon?: boolean
 }
 interface NavSection {
-  label: string
+  label?: string
   items: NavItem[]
 }
 
 // Phase 9.8: Admin section appears in the sidebar only when the signed-in
 // user has role='admin' (driven by auth.isAdmin which reads from
 // public.user_profiles via the auth store).
+//
+// IA model (tornado-first redesign): Monitoring stays as-is; Hazards groups
+// hazard-type hubs (Tornado now, Seismic later); Industries groups
+// customer-type verticals (Insurance, Location Risk — formerly "Verticals");
+// Tools is unchanged; Submarines/UFO drop the "Intelligence" label since
+// they're not part of either model yet.
 const sections = computed<NavSection[]>(() => {
   const base: NavSection[] = [
     {
@@ -39,18 +45,16 @@ const sections = computed<NavSection[]>(() => {
       ],
     },
     {
-      label: 'Intelligence',
+      label: 'Hazards',
       items: [
-        { to: '/submarines', icon: 'anchor', label: 'Submarines',   soon: true },
-        { to: '/ufo',        icon: 'eye',    label: 'UFO Sightings', soon: true },
+        { to: '/hazards/tornado', icon: 'tornado', label: 'Tornado' },
       ],
     },
     {
-      label: 'Verticals',
+      label: 'Industries',
       items: [
-        { to: '/insurance',            icon: 'shield',  label: 'Insurance' },
-        { to: '/weather-intelligence', icon: 'compass', label: 'Weather Intelligence' },
-        { to: '/location-risk',        icon: 'map-pin', label: 'Location Risk' },
+        { to: '/insurance',     icon: 'shield',  label: 'Insurance' },
+        { to: '/location-risk', icon: 'map-pin', label: 'Location Risk' },
       ],
     },
     {
@@ -63,6 +67,12 @@ const sections = computed<NavSection[]>(() => {
         { to: '/blog',      icon: 'pen',            label: 'Blog' },
         { to: '/about',     icon: 'heart',          label: 'Support DataSnake' },
         { to: '/settings',  icon: 'settings',       label: 'Settings' },
+      ],
+    },
+    {
+      items: [
+        { to: '/submarines', icon: 'anchor', label: 'Submarines',   soon: true },
+        { to: '/ufo',        icon: 'eye',    label: 'UFO Sightings', soon: true },
       ],
     },
   ]
@@ -121,8 +131,8 @@ const sections = computed<NavSection[]>(() => {
 
     <!-- Sections -->
     <div class="flex-1 overflow-y-auto px-3 pb-4 space-y-5">
-      <div v-for="section in sections" :key="section.label">
-        <p class="px-3 mb-1 text-[10px] font-semibold tracking-widest uppercase text-ink-muted/60">
+      <div v-for="(section, i) in sections" :key="section.label ?? `section-${i}`">
+        <p v-if="section.label" class="px-3 mb-1 text-[10px] font-semibold tracking-widest uppercase text-ink-muted/60">
           {{ section.label }}
         </p>
         <ul class="space-y-0.5">
@@ -165,6 +175,9 @@ const sections = computed<NavSection[]>(() => {
                 </template>
                 <template v-else-if="item.icon === 'compass'">
                   <circle cx="12" cy="12" r="9"/><path d="m15 9-4 2-2 4 4-2 2-4Z"/>
+                </template>
+                <template v-else-if="item.icon === 'tornado'">
+                  <path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2"/>
                 </template>
                 <template v-else-if="item.icon === 'pen'">
                   <path d="M12 19h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>

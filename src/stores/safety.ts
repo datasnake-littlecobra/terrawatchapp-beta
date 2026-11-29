@@ -3,6 +3,7 @@ import { computeSafety, type SafetyScore } from '@/lib/scoring'
 import { getRecentQuakes } from '@/services/usgs'
 import { getForecast } from '@/services/openMeteo'
 import { getCurrentKp, getKpForecast3day } from '@/services/noaaKp'
+import { fetchEventsNear, canUseEventsDb } from '@/services/events'
 import type { LatLon } from '@/lib/geo'
 
 interface SafetyState {
@@ -34,16 +35,20 @@ export const useSafetyStore = defineStore('safety', {
       this.loading = true
       this.error = null
       try {
-        const [quakes, forecast, kpNow, kpForecast] = await Promise.all([
+        const [quakes, forecast, kpNow, kpForecast, nearbyEvents] = await Promise.all([
           getRecentQuakes(loc).catch(() => []),
           getForecast(loc, 3).catch(() => undefined),
           getCurrentKp().catch(() => undefined),
           getKpForecast3day().catch(() => []),
+          canUseEventsDb()
+            ? fetchEventsNear({ center: loc, radiusKm: 50, sinceHours: 24 }).catch(() => [])
+            : Promise.resolve([]),
         ])
         const inputs: Parameters<typeof computeSafety>[0] = {
           recentQuakes: quakes,
           kpForecast,
           tripDays: 1,
+          nearbyEvents,
         }
         if (forecast) inputs.forecast = forecast
         if (kpNow) inputs.kpNow = kpNow

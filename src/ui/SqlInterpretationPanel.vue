@@ -1,10 +1,15 @@
 <script setup lang="ts">
-// TerraWatch — Phase 9.18.0: SQL interpretation panel.
+// TerraWatch — Phase 3 (honesty-UI promotion): app-wide SQL
+// interpretation panel. Promoted unchanged from
+// src/features/weather-intelligence/components/SqlInterpretationPanel.vue
+// (Phase 9.18.0) — the Weather Intelligence section this came from is
+// now retired, but the component is pure props + display and belongs
+// to every vertical, not just one.
 //
-// New shared primitive (one of the two differentiators of the
-// /weather-intelligence section vs the existing /insurance section
-// and vs First Street / Zesty AI). Sits below every chart on every
-// weather-intelligence page.
+// Sits below any chart that should show the literal query that
+// produced it — the visible answer to "how is DataSnake different
+// from First Street / Zesty AI?" (those vendors ship a score; this
+// ships the score AND the query that produced it).
 //
 // Behavior:
 //   - Collapsible (default closed) — same UX rhythm as MetricInfoPanel.

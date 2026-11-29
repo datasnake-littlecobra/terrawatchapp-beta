@@ -15,7 +15,7 @@ import InsuranceTabStrip from './components/InsuranceTabStrip.vue'
 import DemoBadge from './components/DemoBadge.vue'
 import RiskMeter from './components/RiskMeter.vue'
 import PerilBars from './components/PerilBars.vue'
-import MetricInfoPanel from './components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import { useMeta } from '@/composables/useMeta'
 import { RISK_VERDICTS, type RiskVerdict } from '@/data/insurance-mock'
 

@@ -99,8 +99,34 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
       </template>
 
       <template v-else-if="status === 'denied' && !coords">
-        <div class="py-10 text-ink-muted text-sm max-w-xs">
-          {{ en.safety.locationDenied }}
+        <div class="py-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <p class="text-ink-primary text-sm font-medium">See your live score near you</p>
+          <p class="text-ink-muted text-xs text-center leading-relaxed">
+            {{ en.safety.locationDenied }}
+          </p>
+          <div class="relative w-full">
+            <input
+              v-model="locationQuery"
+              type="text"
+              :placeholder="en.safety.searchPlaceholder"
+              class="w-full h-9 px-3 rounded-lg bg-surface-2 border border-white/10 text-sm
+                     text-ink-primary placeholder:text-ink-muted
+                     focus:outline-none focus:border-accent/50 transition-colors"
+            />
+            <ul v-if="placeSuggestions.length"
+                class="mt-1 absolute inset-x-0 bg-surface-2 border border-white/10 rounded-lg overflow-hidden z-10 text-left">
+              <li
+                v-for="p in placeSuggestions"
+                :key="`${p.lat},${p.lon}`"
+                class="px-3 py-2 text-sm text-ink-primary hover:bg-white/5 cursor-pointer flex justify-between"
+                @click="applyPlace(p)"
+              >
+                <span>{{ p.name }}<span v-if="p.admin1" class="text-ink-muted">, {{ p.admin1 }}</span></span>
+                <span class="text-ink-muted text-xs ml-2 shrink-0">{{ p.country }}</span>
+              </li>
+            </ul>
+          </div>
+          <p v-if="geocoding" class="text-ink-muted text-xs">Loading…</p>
         </div>
       </template>
 
@@ -131,6 +157,14 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
           />
           <Button variant="ghost" size="sm" @click="expanded = !expanded">
             {{ expanded ? 'Hide details' : 'Why this score?' }}
+            <svg
+              class="inline-block ml-1 w-3 h-3 transition-transform duration-200"
+              :class="{ 'rotate-180': expanded }"
+              viewBox="0 0 12 12" fill="none" aria-hidden="true"
+            >
+              <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </Button>
         </div>
 
@@ -144,7 +178,7 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
               <input
                 v-model="locationQuery"
                 type="text"
-                placeholder="City, region, or country…"
+                :placeholder="en.safety.searchPlaceholder"
                 class="w-full h-9 px-3 rounded-lg bg-surface-2 border border-white/10 text-sm
                        text-ink-primary placeholder:text-ink-muted
                        focus:outline-none focus:border-accent/50 transition-colors"

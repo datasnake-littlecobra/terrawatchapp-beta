@@ -8,7 +8,7 @@
 // hardware ships.
 //
 // Self-documenting: every chart-bearing card carries its own
-// MetricInfoPanel; the pipeline.* entries in src/data/insurance-explainers.ts
+// MetricInfoPanel; the pipeline.* entries in src/data/explainers.ts
 // surface in /insurance/glossary fully expanded.
 
 import { computed, onMounted, ref, watch } from 'vue'
@@ -20,7 +20,7 @@ import TimeSeriesChart from '@/features/monitoring/TimeSeriesChart.vue'
 import AnomalyChart from './components/AnomalyChart.vue'
 import ComparativeChart from './components/ComparativeChart.vue'
 import PipelineNarrativeCard from './components/PipelineNarrativeCard.vue'
-import MetricInfoPanel from './components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import { useMeta } from '@/composables/useMeta'
 import { fetchSeries } from '@/services/measurements'
 import {
