@@ -64,14 +64,10 @@ const routes: RouteRecordRaw[] = [
   // /weather-intelligence/underwriting: FEMA NRI alone vs FEMA NRI + live modifiers.
   { path: '/insurance/underwriting', name: 'insurance-underwriting', component: () => import('@/features/insurance/UnderwritingView.vue') },
 
-  // Tornado-first Hazards vertical. Placeholder until Phase 4 builds the
-  // real three-tier hub (climatology / SPC outlook / future ML nowcasting);
-  // ComingSoonView keeps this honest rather than shipping fake data.
-  {
-    path: '/hazards/tornado', name: 'hazards-tornado',
-    component: () => import('@/features/stubs/ComingSoonView.vue'),
-    props: { title: 'Tornado', subtitle: 'Real tornado climatology and forecast data, built on the same ingest pipeline as the rest of the app — coming soon.', icon: 'tornado' },
-  },
+  // Phase 4 — Tornado hub. Three-tier build-out: Tier 1 (live NWS alert
+  // climatology) is real now; Tiers 2/3 render as honest "not yet live"
+  // placeholders rather than faked data.
+  { path: '/hazards/tornado', name: 'hazards-tornado', component: () => import('@/features/hazards/tornado/TornadoHubView.vue') },
 
   // Phase 11 — Location Risk vertical. Search a place, see its historical
   // disaster record (earthquakes, wildfires, floods, storms, volcanoes)

@@ -64,6 +64,7 @@ export const TAB_ORDER: Record<string, string[]> = {
     'api',
     'admin',
   ],
+  tornado: ['overview'],
 }
 
 export const TAB_LABELS: Record<string, Record<string, string>> = {
@@ -80,6 +81,9 @@ export const TAB_LABELS: Record<string, Record<string, string>> = {
     'api':          'Risk API',
     'admin':        'Admin',
   },
+  tornado: {
+    'overview': 'Overview',
+  },
 }
 
 export const TAB_ROUTES: Record<string, Record<string, string>> = {
@@ -95,5 +99,8 @@ export const TAB_ROUTES: Record<string, Record<string, string>> = {
     'pipeline':     '/insurance/pipeline',
     'api':          '/insurance/api',
     'admin':        '/admin/api-keys',
+  },
+  tornado: {
+    'overview': '/hazards/tornado',
   },
 }

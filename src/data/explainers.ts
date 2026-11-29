@@ -859,4 +859,30 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
       'USGS catalog has a 2.5+ magnitude cutoff. Smaller events that cluster meaningfully are not captured.',
     ],
   },
+
+  // =================================================================
+  // Tornado hub, Tier 1 — the tornado-first vertical this redesign is
+  // built around. First section: real NWS alert climatology.
+  // =================================================================
+
+  'tornado.tier1-climatology': {
+    id: 'tornado.tier1-climatology',
+    title: 'Tornado climatology — Tier 1',
+    section: 'tornado',
+    tab: 'overview',
+    tabLabel: 'Overview',
+    calibration: 'live',
+    sourceLine: 'public.events (ingest-weather, NWS Alerts API) — kind=\'weather\', category=\'tornado\'.',
+    formulas: [
+      { label: 'Tornado event count', expression: 'count(*) where kind=\'weather\' and category=\'tornado\' and occurred_at >= now() - interval \'90 days\'', explanation: 'Every NWS Tornado Watch/Warning ingested in the trailing 90 days. No modeling — a literal count.' },
+    ],
+    observation: 'ingest-weather pulls NWS\'s active-alerts feed and tags every alert whose event name contains "tornado" with category=\'tornado\' (see nwsCategory() in supabase/functions/_shared/ingest-common.ts). This count is that tag, queried straight back.',
+    risk_interpretation: 'A raw count over a rolling window is the simplest honest signal: how often has this actually happened here recently. It carries no forecast skill on its own — that\'s Tier 2 (the agency\'s own forecast) and Tier 3 (future nowcasting), both built on top of this same real data, not instead of it.',
+    financial_interpretation: 'Tier 1 alone is enough to flag "this region sees tornado activity" for underwriting or travel-advisory purposes — it is not enough to price a specific trip or policy day-by-day. That needs Tier 2/3.',
+    business_decision: 'Ship Tier 1 now because it is real and buildable today. Hold Tier 2 (SPC outlook ingestion) and Tier 3 (ML nowcasting) as clearly-labeled "not yet live" sections rather than fake them.',
+    limitations: [
+      'Depends on the ingest-weather Edge Function actually running — it is currently paused/broken (tracked separately) and may show zero rows until that\'s fixed.',
+      'NWS alerts are warnings/watches issued by humans, not a model of actual tornado touchdown locations — this is an alert-activity count, not a damage or occurrence model.',
+    ],
+  },
 }
