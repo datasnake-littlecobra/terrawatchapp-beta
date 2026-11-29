@@ -9,7 +9,7 @@ import FundraiserCard from '@/features/fundraiser/FundraiserCard.vue'
 
 <template>
   <div class="mx-auto w-full max-w-xl px-5">
-    <section class="mt-2 min-h-[70vh] flex flex-col justify-center">
+    <section class="mt-4">
       <SafetyHero />
     </section>
 
