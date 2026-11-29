@@ -26,7 +26,7 @@ import HazardTopList    from './HazardTopList.vue'
 import CountyDetailPanel from './CountyDetailPanel.vue'
 import ActiveThreatStrip from './ActiveThreatStrip.vue'
 import InsuranceTabStrip from './components/InsuranceTabStrip.vue'
-import MetricInfoPanel from './components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import Card from '@/ui/Card.vue'
 import { useMeta } from '@/composables/useMeta'
 import {

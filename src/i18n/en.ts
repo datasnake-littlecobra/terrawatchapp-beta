@@ -10,9 +10,10 @@ export const en = {
     more: 'More',
   },
   safety: {
-    title: 'Safety near you',
+    title: 'Live score near you',
     locating: 'Finding your location…',
-    locationDenied: 'Location access denied. Set a location manually in Settings.',
+    locationDenied: "We couldn't use your device location. Search for a place below to see its live score.",
+    searchPlaceholder: 'City, region, or country…',
     band: { safe: 'Clear', caution: 'Stay aware', danger: 'Take care' } as const,
     cta: 'See details',
     reasonsHeader: "Here's why",

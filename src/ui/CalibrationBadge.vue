@@ -1,5 +1,8 @@
 <script setup lang="ts">
-// TerraWatch — Phase 9.12.2: per-metric calibration pill.
+// TerraWatch — Phase 3 (honesty-UI promotion): app-wide per-metric
+// calibration pill. Promoted from
+// src/features/insurance/components/CalibrationBadge.vue (Phase
+// 9.12.2) — shared by Insurance and every future vertical.
 //
 // Three states:
 //   - LIVE       (green): data flows from a live Supabase query against

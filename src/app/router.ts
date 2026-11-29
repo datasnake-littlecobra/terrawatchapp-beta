@@ -60,18 +60,18 @@ const routes: RouteRecordRaw[] = [
   { path: '/insurance/api',        name: 'insurance-api',        component: () => import('@/features/insurance/ApiDocsView.vue') },
   // Phase 9.13.2 — Live sensor data pipeline showcase: raw → transformed → business outputs.
   { path: '/insurance/pipeline',   name: 'insurance-pipeline',   component: () => import('@/features/insurance/PipelineShowcaseView.vue') },
+  // Phase 2 (Weather Intelligence retirement) — rehomed from the retired
+  // /weather-intelligence/underwriting: FEMA NRI alone vs FEMA NRI + live modifiers.
+  { path: '/insurance/underwriting', name: 'insurance-underwriting', component: () => import('@/features/insurance/UnderwritingView.vue') },
 
-  // Phase 9.18 — Weather Intelligence section. Sibling of /insurance,
-  // public-facing technical due-diligence layer. Every chart ships with the
-  // SqlInterpretationPanel showing the literal query that produced it.
-  { path: '/weather-intelligence',                   name: 'wi-landing',     component: () => import('@/features/weather-intelligence/LandingView.vue') },
-  { path: '/weather-intelligence/flash-flood',       name: 'wi-flash-flood', component: () => import('@/features/weather-intelligence/FlashFloodView.vue') },
-  { path: '/weather-intelligence/seismic-precursor', name: 'wi-seismic',     component: () => import('@/features/weather-intelligence/SeismicPrecursorView.vue') },
-  { path: '/weather-intelligence/parametric',        name: 'wi-parametric',  component: () => import('@/features/weather-intelligence/ParametricView.vue') },
-  { path: '/weather-intelligence/underwriting',      name: 'wi-underwriting',component: () => import('@/features/weather-intelligence/UnderwritingView.vue') },
-  { path: '/weather-intelligence/claims',            name: 'wi-claims',      component: () => import('@/features/weather-intelligence/ClaimsView.vue') },
-  { path: '/weather-intelligence/map',              name: 'wi-map',         component: () => import('@/features/weather-intelligence/MapView.vue') },
-  { path: '/weather-intelligence/glossary',          name: 'wi-glossary',    component: () => import('@/features/weather-intelligence/GlossaryView.vue') },
+  // Tornado-first Hazards vertical. Placeholder until Phase 4 builds the
+  // real three-tier hub (climatology / SPC outlook / future ML nowcasting);
+  // ComingSoonView keeps this honest rather than shipping fake data.
+  {
+    path: '/hazards/tornado', name: 'hazards-tornado',
+    component: () => import('@/features/stubs/ComingSoonView.vue'),
+    props: { title: 'Tornado', subtitle: 'Real tornado climatology and forecast data, built on the same ingest pipeline as the rest of the app — coming soon.', icon: 'tornado' },
+  },
 
   // Phase 11 — Location Risk vertical. Search a place, see its historical
   // disaster record (earthquakes, wildfires, floods, storms, volcanoes)

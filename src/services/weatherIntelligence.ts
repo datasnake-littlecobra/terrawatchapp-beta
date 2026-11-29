@@ -1,6 +1,10 @@
-// TerraWatch — Phase 9.18.2: service layer for /weather-intelligence
-// page data fetches. Phase 9.18.1 added flash flood + NOAA NWS sensors;
-// Phase 9.18.2 adds NASA FIRMS active fire detection fetches.
+// TerraWatch — service layer for flash-flood / NOAA NWS sensor / NASA
+// FIRMS data fetches (originally built for the now-retired
+// /weather-intelligence/* pages in Phase 9.18.1-9.18.2). Kept as a
+// general service: src/features/shared/map/hazardLayers.ts (Phase 3)
+// consumes its FirmsDetection / NoaaNwsSensor types for the shared
+// MapLibre hazard-layer module, and future hazard-hub pages (Tornado,
+// Seismic) can call these fetchers directly.
 
 import { supabase } from './supabase'
 

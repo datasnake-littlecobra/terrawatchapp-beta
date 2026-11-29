@@ -1,5 +1,4 @@
 import { requireSupabase } from './supabase'
-import type { TripRequest, TravelVerdict } from '@/stores/travel'
 
 export interface AskTerraResponse {
   narrative: string
@@ -22,68 +21,21 @@ export class AskTerraAuthRequiredError extends Error {
   }
 }
 
-interface AskTerraPayload {
-  destination: {
-    lat: number
-    lon: number
-    label: string
-    country: string
-  }
-  window: { start: string; end: string }
-  context: {
-    safetyScore: number
-    verdict: 'go' | 'caution' | 'reconsider'
-    reasons: Array<{ source: string; tone: string; headline: string; detail?: string }>
-    kpPeak: number
-    recentQuakeCount: number
-    historicalQuakeCount: number
-    coastal: boolean
-  }
-}
-
-function buildPayload(req: TripRequest, verdict: TravelVerdict): AskTerraPayload {
-  return {
-    destination: {
-      lat: req.destination.lat,
-      lon: req.destination.lon,
-      label: req.destination.name,
-      country: req.destination.country,
-    },
-    window: {
-      start: req.start.toISOString(),
-      end: req.end.toISOString(),
-    },
-    context: {
-      safetyScore: verdict.score.score,
-      verdict: verdict.verdict,
-      reasons: verdict.score.reasons.map((r) => {
-        const out: { source: string; tone: string; headline: string; detail?: string } = {
-          source: r.source,
-          tone: r.tone,
-          headline: r.headline,
-        }
-        if (r.detail) out.detail = r.detail
-        return out
-      }),
-      kpPeak: verdict.kpPeak,
-      recentQuakeCount: verdict.recentQuakes.length,
-      historicalQuakeCount: verdict.historicalQuakeCount,
-      coastal: Boolean(verdict.station),
-    },
-  }
-}
-
+// Generic single-shot explainer, callable from any page: `subject` is a
+// one-line label for what's being asked about, `context` is whatever
+// structured facts that page already has. Formerly travel-trip-specific
+// (destination/window/verdict) — generalized so any page can embed it
+// (see src/ui/AskTerraEmbed.vue), not just the travel advisory.
 export async function askTerra(
-  req: TripRequest,
-  verdict: TravelVerdict,
+  subject: string,
+  context: Record<string, unknown>,
 ): Promise<AskTerraResponse> {
   const supabase = requireSupabase()
   const { data: sessionData } = await supabase.auth.getSession()
   if (!sessionData.session) throw new AskTerraAuthRequiredError()
 
-  const payload = buildPayload(req, verdict)
   const { data, error } = await supabase.functions.invoke<AskTerraResponse>('ask-terra', {
-    body: payload,
+    body: { subject, context },
   })
 
   if (error) {

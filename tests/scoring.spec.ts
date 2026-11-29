@@ -5,12 +5,27 @@ import {
   scoreWeather,
   scoreSpace,
   scoreTide,
+  reasonsFromEvents,
   verdictFromScore,
 } from '@/lib/scoring'
 import type { Quake } from '@/services/usgs'
 import type { ForecastBundle } from '@/services/openMeteo'
+import type { FeedEvent } from '@/types/dataSource'
 
 const now = new Date()
+
+function weatherEvent(category: string, severity: FeedEvent['severity'], title = category): FeedEvent {
+  return {
+    id: `nws:${category}`,
+    kind: 'weather',
+    category,
+    severity,
+    title,
+    summary: '',
+    timestamp: now,
+    locationLabel: 'Test County',
+  }
+}
 
 function quake(mag: number, hoursAgo = 6, distanceKm = 20): Quake {
   return {
@@ -59,8 +74,8 @@ describe('scoring — seismic danger', () => {
   it('drops the seismic subscore when a strong recent quake is nearby', () => {
     const s = scoreSeismic({ recentQuakes: [quake(6.1, 3, 40)] })
     expect(s.score).toBeLessThan(50)
-    expect(s.reason?.source).toBe('seismic')
-    expect(s.reason?.tone).toBe('danger')
+    expect(s.reasons[0]?.source).toBe('seismic')
+    expect(s.reasons[0]?.tone).toBe('danger')
   })
 })
 
@@ -70,7 +85,7 @@ describe('scoring — weather severe', () => {
     if (fc.daily[2]) fc.daily[2].weatherCode = 95
     const w = scoreWeather({ forecast: fc, tripDays: 5 })
     expect(w.score).toBeLessThan(80)
-    expect(w.reason?.tone).toBe('danger')
+    expect(w.reasons[0]?.tone).toBe('danger')
   })
 })
 
@@ -81,7 +96,7 @@ describe('scoring — space weather', () => {
       kpForecast: [{ kp: 7, time: now }],
     })
     expect(s.score).toBeLessThanOrEqual(25)
-    expect(s.reason?.source).toBe('space')
+    expect(s.reasons[0]?.source).toBe('space')
   })
 })
 
@@ -106,5 +121,49 @@ describe('verdictFromScore', () => {
     expect(verdictFromScore(85)).toBe('go')
     expect(verdictFromScore(55)).toBe('caution')
     expect(verdictFromScore(20)).toBe('reconsider')
+  })
+})
+
+describe('scoring — multiple concurrent reasons', () => {
+  it('surfaces more than one seismic reason for a cluster of quakes', () => {
+    const s = scoreSeismic({ recentQuakes: [quake(5.5, 2, 15), quake(4.1, 4, 60)] })
+    expect(s.reasons.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('surfaces more than one weather reason when storms and high wind co-occur', () => {
+    const fc = calmForecast()
+    if (fc.daily[0]) {
+      fc.daily[0].weatherCode = 95
+      fc.daily[0].windMaxKph = 60
+    }
+    const w = scoreWeather({ forecast: fc, tripDays: 1 })
+    expect(w.reasons.length).toBe(2)
+  })
+})
+
+describe('reasonsFromEvents', () => {
+  it('ignores non-weather events', () => {
+    const r = reasonsFromEvents([
+      { id: 'usgs:1', kind: 'seismic', severity: 'danger', title: 'M5 quake', summary: '', timestamp: now, category: 'earthquake' },
+    ])
+    expect(r).toHaveLength(0)
+  })
+
+  it('surfaces one row per distinct hazard category', () => {
+    const r = reasonsFromEvents([
+      weatherEvent('tornado', 'danger', 'Tornado Watch #247'),
+      weatherEvent('flood', 'caution', 'Flash Flood Watch'),
+    ])
+    expect(r).toHaveLength(2)
+    expect(r.map((x) => x.headline)).toEqual(['Tornado Watch #247', 'Flash Flood Watch'])
+  })
+
+  it('dedupes same-category events, keeping the worst severity', () => {
+    const r = reasonsFromEvents([
+      weatherEvent('tornado', 'caution', 'Tornado Watch #1'),
+      weatherEvent('tornado', 'danger', 'Tornado Warning #2'),
+    ])
+    expect(r).toHaveLength(1)
+    expect(r[0]?.tone).toBe('danger')
   })
 })

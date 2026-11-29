@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 import Card from '@/ui/Card.vue'
 import InsuranceTabStrip from './components/InsuranceTabStrip.vue'
 import DemoBadge from './components/DemoBadge.vue'
-import MetricInfoPanel from './components/MetricInfoPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import { useMeta } from '@/composables/useMeta'
 import {
   CLAIMS_EVENTS,

@@ -6,7 +6,7 @@ import Card from '@/ui/Card.vue'
 import Button from '@/ui/Button.vue'
 import Stat from '@/ui/Stat.vue'
 import AlertPill from '@/ui/AlertPill.vue'
-import AskTerraPanel from './AskTerraPanel.vue'
+import AskTerraEmbed from '@/ui/AskTerraEmbed.vue'
 import SaveLocationButton from '@/features/bookmarks/SaveLocationButton.vue'
 import { useTravelStore } from '@/stores/travel'
 import { en } from '@/i18n/en'
@@ -23,6 +23,35 @@ const shelter = ref<Shelter | null>(null)
 const verdictCopy = computed(() => {
   if (!verdict.value) return ''
   return en.travel.verdict[verdict.value.verdict]
+})
+
+const askTerraSubject = computed(() => {
+  const v = verdict.value
+  if (!v) return 'Upcoming trip'
+  return `Trip to ${v.request.destination.name}, ${v.request.start.toISOString().slice(0, 10)} → ${v.request.end.toISOString().slice(0, 10)}`
+})
+
+const askTerraContext = computed(() => {
+  const v = verdict.value
+  if (!v) return {}
+  return {
+    destination: {
+      lat: v.request.destination.lat,
+      lon: v.request.destination.lon,
+      label: v.request.destination.name,
+      country: v.request.destination.country,
+    },
+    window: { start: v.request.start.toISOString(), end: v.request.end.toISOString() },
+    safetyScore: v.score.score,
+    verdict: v.verdict,
+    reasons: v.score.reasons.map((r) => ({
+      source: r.source, tone: r.tone, headline: r.headline, detail: r.detail,
+    })),
+    kpPeak: v.kpPeak,
+    recentQuakeCount: v.recentQuakes.length,
+    historicalQuakeCount: v.historicalQuakeCount,
+    coastal: Boolean(v.station),
+  }
 })
 
 async function doShare() {
@@ -157,7 +186,7 @@ watch(verdict, loadShelter)
       </div>
     </Card>
 
-    <AskTerraPanel />
+    <AskTerraEmbed :subject="askTerraSubject" :context="askTerraContext" :disabled="!verdict" />
 
     <Card v-if="shelter" padded>
       <div class="flex items-start justify-between gap-3">

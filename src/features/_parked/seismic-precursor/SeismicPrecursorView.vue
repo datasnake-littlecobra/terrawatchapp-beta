@@ -1,14 +1,19 @@
 <script setup lang="ts">
-// TerraWatch — Phase 9.18.0: Seismic Precursor use-case page.
+// TerraWatch — PARKED (Phase 2, Weather Intelligence retirement): this
+// page is unrouted. It's a real Bay Area foreshock-clustering concept
+// on real USGS data, just not yet wired to a live RPC — kept here,
+// off the retired /weather-intelligence/* route tree, for the future
+// Seismic hazard hub (not yet built) to pick up.
+//
+// Originally Phase 9.18.0: Seismic Precursor use-case page.
 //
 // Bay Area foreshock-clustering proxy on the USGS catalog we
 // already ingest (Phase 9.0.1 ingest-seismic). Phase 9.18.5 adds
 // the SQL RPC + the actual anomaly chart. For now the page tells
 // the story + shows the query architecture.
 
-import WeatherIntelligenceTabStrip from './components/WeatherIntelligenceTabStrip.vue'
-import WIMetricInfoPanel from './components/WIMetricInfoPanel.vue'
-import SqlInterpretationPanel from './components/SqlInterpretationPanel.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
+import SqlInterpretationPanel from '@/ui/SqlInterpretationPanel.vue'
 import Card from '@/ui/Card.vue'
 import { useMeta } from '@/composables/useMeta'
 
@@ -46,8 +51,6 @@ const targetParams = [37.7749, -122.4194]
 
 <template>
   <div>
-    <WeatherIntelligenceTabStrip />
-
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
       <header>
         <p class="text-ink-muted text-xs tracking-widest uppercase">Use case 2 · Seismic Precursor</p>
@@ -109,7 +112,7 @@ const targetParams = [37.7749, -122.4194]
       </Card>
 
       <Card padded>
-        <WIMetricInfoPanel id="seismic-precursor.use-case" standalone />
+        <MetricInfoPanel id="seismic-precursor.use-case" standalone />
       </Card>
     </div>
   </div>

@@ -26,6 +26,7 @@ export default {
         danger: '#FF6B6B',
         seismic: '#B46BFF',
         space: '#7EC9FF',
+        tornado: '#94A3B8',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

@@ -1,7 +1,18 @@
-// TerraWatch — Phase 9.12.2: per-card explainer content registry.
+// TerraWatch — Phase 3 (honesty-UI promotion): the single, app-wide
+// explainer content registry.
 //
-// One entry per metric-bearing card across the seven /insurance/* tabs.
-// Each entry follows the MetricExplainer shape (see src/types/explainer.ts):
+// Merges what used to be two parallel registries — the Insurance one
+// (src/data/insurance-explainers.ts) and the retired Weather
+// Intelligence one (src/data/weather-intelligence-explainers.ts) — into
+// one, keyed by card-id (e.g. 'overview.hero-counters',
+// 'portfolio.fairness-scatter'). Every entry carries a `section`
+// ('insurance', 'parked', and future verticals like 'tornado') so each
+// vertical's GlossaryView can filter to its own entries while sharing
+// one MetricInfoPanel / CalibrationBadge / type definition.
+//
+// The bulk of this file (all `section: 'insurance'` entries) is one
+// entry per metric-bearing card across the /insurance/* tabs. Each
+// entry follows the MetricExplainer shape (see src/types/explainer.ts):
 // formula(s) + source line + the four prose blocks (observation → risk
 // → financial → business). Formulas come from docs/INSURANCE_SQL_WORKBOOK.md
 // where possible so the inline panels stay aligned with the canonical
@@ -11,6 +22,20 @@
 //   - LIVE       → queried against public.fema_nri / public.events
 //   - CALIBRATED → mock, but calibrated against published benchmarks
 //   - DERIVED    → computed from other dashboard inputs
+//
+// Two entries carried over from the retired Weather Intelligence
+// registry sit at the bottom of this file: 'seismic-precursor.use-case'
+// (section 'parked' — consumed only by the parked, unrouted
+// SeismicPrecursorView) and 'underwriting.use-case' (section
+// 'insurance', tab 'underwriting' — consumed by the rehomed
+// /insurance/underwriting page). The remaining former-WI entries
+// (overview.thesis, overview.competitor-matrix, flash-flood.use-case,
+// the WI parametric/claims/map use-cases) were dropped: their pages
+// were retired outright with no reusable narrative and no page left to
+// render them.
+//
+// No id collisions were found between the two source registries, so
+// every id below is unchanged from its original registry.
 
 import type { MetricExplainer } from '@/types/explainer'
 
@@ -22,6 +47,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'overview.hero-counters': {
     id: 'overview.hero-counters',
     title: 'Counters: counties indexed, total EAL, high-risk counties, live threats',
+    section: 'insurance',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',
@@ -41,6 +67,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'overview.state-eal-chart': {
     id: 'overview.state-eal-chart',
     title: 'Total Expected Annual Loss by state',
+    section: 'insurance',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',
@@ -59,6 +86,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'overview.county-detail': {
     id: 'overview.county-detail',
     title: 'County detail panel: composite scores + per-hazard EAL breakdown',
+    section: 'insurance',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',
@@ -78,6 +106,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'overview.hazard-top-lists': {
     id: 'overview.hazard-top-lists',
     title: 'Top-10 counties by hazard (Flood / Wildfire / Hurricane)',
+    section: 'insurance',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',
@@ -94,6 +123,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'overview.active-threats-strip': {
     id: 'overview.active-threats-strip',
     title: 'Active threat strip: live events in high-risk states',
+    section: 'insurance',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',
@@ -115,6 +145,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'verdict.risk-meter': {
     id: 'verdict.risk-meter',
     title: 'Address-level Risk Meter: composite score + premium and AAL multipliers',
+    section: 'insurance',
     tab: 'verdict',
     tabLabel: 'Risk Verdict',
     calibration: 'calibrated',
@@ -138,6 +169,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'verdict.detail': {
     id: 'verdict.detail',
     title: 'Verdict detail: peril bars + sensor factors + data sources',
+    section: 'insurance',
     tab: 'verdict',
     tabLabel: 'Risk Verdict',
     calibration: 'calibrated',
@@ -159,6 +191,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'map.kpi-strip': {
     id: 'map.kpi-strip',
     title: 'KPI strip: cells monitored, exposure, rising-risk count',
+    section: 'insurance',
     tab: 'map',
     tabLabel: 'Command Center',
     calibration: 'calibrated',
@@ -177,6 +210,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'map.markers': {
     id: 'map.markers',
     title: 'Map markers: color by score, size by exposure',
+    section: 'insurance',
     tab: 'map',
     tabLabel: 'Command Center',
     calibration: 'calibrated',
@@ -195,6 +229,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'map.rising-risk-sidebar': {
     id: 'map.rising-risk-sidebar',
     title: 'Rising-risk markets sidebar: 30-day score deltas',
+    section: 'insurance',
     tab: 'map',
     tabLabel: 'Command Center',
     calibration: 'calibrated',
@@ -216,6 +251,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'ep-curves.main-chart': {
     id: 'ep-curves.main-chart',
     title: 'Exceedance Probability curves: baseline vs sensor-informed',
+    section: 'insurance',
     tab: 'ep-curves',
     tabLabel: 'EP Curves',
     calibration: 'calibrated',
@@ -234,6 +270,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'ep-curves.callout': {
     id: 'ep-curves.callout',
     title: 'Annotation callout: 1-in-100yr saving + capital efficiency',
+    section: 'insurance',
     tab: 'ep-curves',
     tabLabel: 'EP Curves',
     calibration: 'derived',
@@ -251,6 +288,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'ep-curves.detail-table': {
     id: 'ep-curves.detail-table',
     title: 'EP detail table: per-RP baseline, sensor, saving',
+    section: 'insurance',
     tab: 'ep-curves',
     tabLabel: 'EP Curves',
     calibration: 'calibrated',
@@ -271,6 +309,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'parametric.kpi-strip': {
     id: 'parametric.kpi-strip',
     title: 'Parametric KPI strip: contract counts + payout at risk',
+    section: 'insurance',
     tab: 'parametric',
     tabLabel: 'Parametric',
     calibration: 'calibrated',
@@ -288,6 +327,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'parametric.contract-rows': {
     id: 'parametric.contract-rows',
     title: 'Contract rows: per-contract trigger logic and audit trail',
+    section: 'insurance',
     tab: 'parametric',
     tabLabel: 'Parametric',
     calibration: 'calibrated',
@@ -313,6 +353,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.kpi-strip': {
     id: 'portfolio.kpi-strip',
     title: 'Portfolio KPI strip: total exposure, avg risk, accumulation, underpriced %',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -332,6 +373,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.eighty-twenty': {
     id: 'portfolio.eighty-twenty',
     title: '80/20 callout: % of policies that drive % of exposure',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'derived',
@@ -348,6 +390,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.distribution': {
     id: 'portfolio.distribution',
     title: 'Distribution chart: policy count + exposure across risk bands',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -365,6 +408,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.fairness-scatter': {
     id: 'portfolio.fairness-scatter',
     title: 'Fairness scatter: EAL vs Premium with underpricing gap',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -383,6 +427,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.peril-savings': {
     id: 'portfolio.peril-savings',
     title: 'Per-peril savings bar: 1-in-100yr saving per peril',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -399,6 +444,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.pricing-scatter': {
     id: 'portfolio.pricing-scatter',
     title: 'Pricing scatter: exposure vs risk score with cluster ellipses',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -415,6 +461,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.heatmap': {
     id: 'portfolio.heatmap',
     title: 'Peril × Region heatmap: exposure concentration',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'calibrated',
@@ -432,6 +479,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.upload': {
     id: 'portfolio.upload',
     title: 'Portfolio CSV upload — tenants + RLS + bulk ingest',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'live',
@@ -463,6 +511,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'portfolio.accumulation-zones': {
     id: 'portfolio.accumulation-zones',
     title: 'Accumulation zones: high-risk region rollup',
+    section: 'insurance',
     tab: 'portfolio',
     tabLabel: 'Portfolio',
     calibration: 'derived',
@@ -484,6 +533,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'claims.event-context': {
     id: 'claims.event-context',
     title: 'Event context: peak readings from the sensor network',
+    section: 'insurance',
     tab: 'claims',
     tabLabel: 'Claims',
     calibration: 'calibrated',
@@ -502,6 +552,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'claims.summary-kpis': {
     id: 'claims.summary-kpis',
     title: 'Summary KPIs: verdict counts + $ at risk',
+    section: 'insurance',
     tab: 'claims',
     tabLabel: 'Claims',
     calibration: 'derived',
@@ -519,6 +570,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'claims.claim-verdicts': {
     id: 'claims.claim-verdicts',
     title: 'Per-claim verdicts: proximity gate + threshold logic',
+    section: 'insurance',
     tab: 'claims',
     tabLabel: 'Claims',
     calibration: 'calibrated',
@@ -544,6 +596,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.raw-timeseries': {
     id: 'pipeline.raw-timeseries',
     title: 'Raw sensor stream — per-sensor time-series',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'calibrated',
@@ -565,6 +618,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.hourly-rollup': {
     id: 'pipeline.hourly-rollup',
     title: 'Hourly rollup with min/max envelope',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'live',
@@ -583,6 +637,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.anomaly-strip': {
     id: 'pipeline.anomaly-strip',
     title: 'Anomaly detection — rolling 24h z-score',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'calibrated',
@@ -606,6 +661,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.comparative': {
     id: 'pipeline.comparative',
     title: 'Comparative analysis — Pearson r between two parameters',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'calibrated',
@@ -624,6 +680,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.business-outputs': {
     id: 'pipeline.business-outputs',
     title: 'Section C — sensor signal to underwriting action',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'derived',
@@ -643,6 +700,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.coverage-confidence': {
     id: 'pipeline.coverage-confidence',
     title: 'Coverage ratio → Risk API confidence boost',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'derived',
@@ -664,6 +722,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'pipeline.data-contract': {
     id: 'pipeline.data-contract',
     title: 'Hardware → software data contract',
+    section: 'insurance',
     tab: 'pipeline',
     tabLabel: 'Pipeline',
     calibration: 'live',
@@ -697,6 +756,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'api.risk-verdict-endpoint': {
     id: 'api.risk-verdict-endpoint',
     title: 'POST /functions/v1/insurance-risk-verdict',
+    section: 'insurance',
     tab: 'api',
     tabLabel: 'Risk API',
     calibration: 'live',
@@ -728,6 +788,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   'admin.api-keys': {
     id: 'admin.api-keys',
     title: 'API key admin: issue, list, revoke',
+    section: 'insurance',
     tab: 'admin',
     tabLabel: 'Admin',
     calibration: 'live',
@@ -749,6 +810,53 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
     limitations: [
       'No usage-export endpoint yet (would help for monthly billing). Read api_key_usage directly via SQL for now.',
       'No per-key IP allowlist or referrer restrictions. If a key leaks, revoke + re-issue.',
+    ],
+  },
+
+  // =================================================================
+  // Carried over from the retired Weather Intelligence registry
+  // =================================================================
+
+  'underwriting.use-case': {
+    id: 'underwriting.use-case',
+    title: 'Underwriting moat — FEMA NRI alone vs FEMA NRI + live modifiers',
+    section: 'insurance',
+    tab: 'underwriting',
+    tabLabel: 'Underwriting',
+    calibration: 'live',
+    sourceLine: 'public.fema_nri (Phase 9.12) + public.events (active alerts, last 24h) + public.measurements (NDBC nearby buoys).',
+    formulas: [
+      { label: 'Baseline risk score',  expression: 'fema_nri.risk_score',                                                                                    explanation: 'FEMA NRI v3 composite score 0-100. Updated annually. What First Street + Zesty AI start from.' },
+      { label: 'Live modifier',         expression: 'sum of modifiers from active events in state + nearby NDBC anomalies',                                  explanation: 'When there\'s an active hurricane warning + NDBC wave_height anomaly in the buyer\'s state, the modifier raises the score for the duration of the event. Resets when conditions normalize.' },
+      { label: 'DataSnake risk score', expression: 'min(100, baseline + live_modifier)',                                                                     explanation: 'Combined. Capped at 100. This is what the Risk API returns; you can see it live on /insurance/verdict.' },
+    ],
+    observation: 'FEMA NRI alone says "Miami-Dade county hurricane exposure: 85." That number is the same all year. DataSnake says "Miami-Dade: 85 baseline + 12 from active NHC warning + 8 from anomalous wave_height at NDBC 41009 → effective 100 today." Tomorrow when the storm passes, it goes back to 85.',
+    risk_interpretation: 'Underwriters who price on a static annual number leave money on the table during quiet seasons and underprice during active ones. The live modifier is what fixes that asymmetry.',
+    financial_interpretation: 'Across a 500-property coastal Florida portfolio, the documented spread is 38 percentage-point loss ratio improvement (124% → 86%). On $1.7M premium that\'s $650K profit differential. DataSnake subscription cost ~$500K/year. Net +$150K and the carrier stays solvent.',
+    business_decision: 'A P&C carrier writing coastal FL today either has live-data modifiers or competes on price against a carrier that does. Three years in, the carrier without DataSnake-equivalent data has a 30+ point loss ratio gap. Survival decision.',
+  },
+
+  'seismic-precursor.use-case': {
+    id: 'seismic-precursor.use-case',
+    title: 'Seismic precursor — Bay Area foreshock clustering',
+    section: 'parked',
+    tab: 'seismic-precursor',
+    tabLabel: 'Seismic Precursor',
+    calibration: 'live',
+    sourceLine: 'USGS earthquake catalog via public.events (ingest-seismic, Phase 9.0.1 — hourly cron). 2.5+ magnitude. Replay window: Jan 2024 → present.',
+    formulas: [
+      { label: 'Baseline frequency',    expression: 'count(events in radius_km) / window_days, sliding 90-day window prior to evaluation date',           explanation: 'Long-baseline event rate for the region. Robust to single anomalous events.' },
+      { label: 'Trailing frequency',    expression: 'count(events in radius_km) / window_days, trailing 14-day window',                                    explanation: 'Recent event rate. Compared to baseline to detect clustering.' },
+      { label: 'Anomaly %',             expression: '((trailing - baseline) / baseline) × 100',                                                            explanation: 'Percent deviation. Per USGS research, sustained anomaly > +100% over 2-6 weeks correlates with elevated M≥5.5 probability over the subsequent 3-6 months.' },
+      { label: 'Precursor confidence',  expression: 'min(1.0, abs(anomaly%) / 300)',                                                                       explanation: 'Linear ramp from 0 to 1 as anomaly crosses 0 → 300%. Caps at 1.0. Conservative — high anomaly required for high confidence.' },
+    ],
+    observation: 'Public USGS catalog covers 2.5+ magnitude events globally. For the Bay Area, baseline is ~1.5 events/day in a 100km radius. A 6-week window in Aug-Oct 2025 saw 5.2 events/day (+247% anomaly). That\'s the foreshock-clustering signal proxy on public data.',
+    risk_interpretation: 'B-type microseismic signals (the proprietary tier\'s real precursor detection target) require waveform analysis on hydrophone + ground-sensor data, not the public catalog. This dashboard exposes the foreshock-clustering proxy as the best signal computable on public data today. The proprietary tier replaces this proxy with the real thing.',
+    financial_interpretation: 'A reinsurer holding $8B Bay Area earthquake exposure who detects a 6-week +200% anomaly can: (a) pause new business in the region, (b) reprice renewals +15%. On $2B of affected portfolio that\'s $300M of avoided underpricing. Service cost: $2M/year. ROI 150:1.',
+    business_decision: 'The CRO of a Bay Area-exposed reinsurer watches this anomaly chart weekly. When the line crosses +100% sustained over 4+ weeks, the underwriting committee meets to consider repricing.',
+    limitations: [
+      'Foreshock clustering on the public catalog has higher false-positive rate than B-type signal detection on proprietary waveform data. Use it as a screening tool, not a final trigger.',
+      'USGS catalog has a 2.5+ magnitude cutoff. Smaller events that cluster meaningfully are not captured.',
     ],
   },
 }

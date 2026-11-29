@@ -1,19 +1,21 @@
 <script setup lang="ts">
-// TerraWatch — Phase 9.18.0: Underwriting Moat use-case page.
+// TerraWatch — rehomed from the retired Weather Intelligence section
+// (Phase 2) to the Insurance vertical, since no Tornado hub exists yet
+// to host it. Originally Phase 9.18.0: Underwriting Moat use-case page.
 //
 // FEMA NRI alone vs FEMA NRI + live alert/buoy modifiers. The
 // comparison runs against tables we already have (public.fema_nri
 // + public.events + public.measurements). For 9.18.0 we expose
 // the queries; Phase 9.18.x+ adds the side-by-side chart.
 
-import WeatherIntelligenceTabStrip from './components/WeatherIntelligenceTabStrip.vue'
-import WIMetricInfoPanel from './components/WIMetricInfoPanel.vue'
-import SqlInterpretationPanel from './components/SqlInterpretationPanel.vue'
+import InsuranceTabStrip from './components/InsuranceTabStrip.vue'
+import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
+import SqlInterpretationPanel from '@/ui/SqlInterpretationPanel.vue'
 import Card from '@/ui/Card.vue'
 import { useMeta } from '@/composables/useMeta'
 
 useMeta(() => ({
-  title:       'Underwriting Moat — Weather Intelligence',
+  title:       'Underwriting Moat — Insurance Intelligence',
   description: 'Static FEMA NRI vs FEMA NRI + live alert + NDBC modifiers. 38-percentage-point loss ratio gap documented in coastal Florida.',
 }))
 
@@ -48,7 +50,7 @@ select
 
 <template>
   <div>
-    <WeatherIntelligenceTabStrip />
+    <InsuranceTabStrip />
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
       <header>
@@ -106,7 +108,7 @@ select
       </Card>
 
       <Card padded>
-        <WIMetricInfoPanel id="underwriting.use-case" standalone />
+        <MetricInfoPanel id="underwriting.use-case" standalone />
       </Card>
     </div>
   </div>

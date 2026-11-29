@@ -1,19 +1,23 @@
 <script setup lang="ts">
-// TerraWatch — Phase 9.12.2: per-card "How is this calculated?" inline
-// explainer panel.
+// TerraWatch — Phase 3 (honesty-UI promotion): app-wide per-card
+// "How is this calculated?" inline explainer panel.
 //
 // Usage: drop <MetricInfoPanel id="overview.hero-counters" /> inside or
 // directly beneath a metric-bearing card. Closed by default (open by
-// `force-open` prop on the glossary page). When closed, only the
+// `force-open` prop on a glossary page). When closed, only the
 // trigger button + a small calibration chip is visible.
 //
-// Content lives in src/data/insurance-explainers.ts keyed by id.
-// If the id is not in the registry, the panel renders nothing — keeps
-// the dashboard safe if a wiring is forgotten.
+// Content lives in src/data/explainers.ts keyed by id — the single
+// registry shared by every vertical (Insurance today; Tornado and
+// others later). If the id is not in the registry, the panel renders
+// nothing — keeps the dashboard safe if a wiring is forgotten.
+//
+// Promoted from src/features/insurance/components/MetricInfoPanel.vue
+// (Phase 9.12.2) to src/ui/ so it's no longer insurance-specific.
 
 import { computed, ref } from 'vue'
 import CalibrationBadge from './CalibrationBadge.vue'
-import { EXPLAINERS } from '@/data/insurance-explainers'
+import { EXPLAINERS } from '@/data/explainers'
 
 const props = defineProps<{
   id: string
