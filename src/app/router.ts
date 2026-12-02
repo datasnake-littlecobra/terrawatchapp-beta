@@ -57,7 +57,9 @@ const routes: RouteRecordRaw[] = [
   // Phase 9.12.2 — Glossary: every per-card explainer rendered fully-expanded.
   { path: '/insurance/glossary',   name: 'insurance-glossary',   component: () => import('@/features/insurance/GlossaryView.vue') },
   // Phase 9.13 — Public docs for the Insurance Risk API (POST endpoint).
-  { path: '/insurance/api',        name: 'insurance-api',        component: () => import('@/features/insurance/ApiDocsView.vue') },
+  // Phase 7b — consolidated into /developers (one API reference app-wide,
+  // not one per vertical); redirect keeps any existing bookmark working.
+  { path: '/insurance/api', redirect: '/developers' },
   // Phase 9.13.2 — Live sensor data pipeline showcase: raw → transformed → business outputs.
   { path: '/insurance/pipeline',   name: 'insurance-pipeline',   component: () => import('@/features/insurance/PipelineShowcaseView.vue') },
   // Phase 2 (Weather Intelligence retirement) — rehomed from the retired
@@ -68,6 +70,9 @@ const routes: RouteRecordRaw[] = [
   // climatology) is real now; Tiers 2/3 render as honest "not yet live"
   // placeholders rather than faked data.
   { path: '/hazards/tornado', name: 'hazards-tornado', component: () => import('@/features/hazards/tornado/TornadoHubView.vue') },
+
+  // Phase 7b — consolidated app-wide API reference (was /insurance/api).
+  { path: '/developers', name: 'developers', component: () => import('@/features/developers/ApiReferenceView.vue') },
 
   // Phase 11 — Location Risk vertical. Search a place, see its historical
   // disaster record (earthquakes, wildfires, floods, storms, volcanoes)

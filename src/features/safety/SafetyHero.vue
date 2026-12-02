@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useLocationStore } from '@/stores/location'
 import { useSafetyStore } from '@/stores/safety'
 import { en } from '@/i18n/en'
 import Gauge from '@/ui/Gauge.vue'
-import AlertPill from '@/ui/AlertPill.vue'
 import Card from '@/ui/Card.vue'
 import Button from '@/ui/Button.vue'
 import SaveLocationButton from '@/features/bookmarks/SaveLocationButton.vue'
@@ -15,8 +14,23 @@ import { searchPlaces } from '@/services/geocode'
 const location = useLocationStore()
 const safety   = useSafetyStore()
 const { coords, label, status } = storeToRefs(location)
-const { score, loading, error } = storeToRefs(safety)
+const { score, loading, error, lastUpdated } = storeToRefs(safety)
 const { share } = useShare()
+
+// Compact hero (Phase 0 revision): "Updated Xs ago" ticks live rather than
+// being computed once, so the card visibly proves the score is live.
+const now = ref(Date.now())
+let tick: ReturnType<typeof setInterval> | undefined
+onMounted(() => { tick = setInterval(() => { now.value = Date.now() }, 30_000) })
+onUnmounted(() => { if (tick) clearInterval(tick) })
+
+const updatedAgo = computed(() => {
+  if (!lastUpdated.value) return ''
+  const mins = Math.floor((now.value - lastUpdated.value) / 60_000)
+  if (mins < 1) return 'Updated just now'
+  if (mins < 60) return `Updated ${mins} min ago`
+  return `Updated ${Math.floor(mins / 60)}h ago`
+})
 
 watch(
   coords,
@@ -131,45 +145,42 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
       </template>
 
       <template v-else-if="score">
-        <Gauge :value="score.score" :band="score.band" />
-        <h2 class="text-2xl font-semibold mt-2">{{ headline }}</h2>
-
-        <div v-if="score.reasons.length" class="flex flex-wrap gap-2 justify-center mt-2">
-          <AlertPill
-            v-for="r in score.reasons.slice(0, 3)"
-            :key="r.headline"
-            :tone="r.tone"
-            :label="r.headline"
-          />
-        </div>
-
-        <!-- Actions -->
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Button variant="ghost" size="sm" @click="doShare">
-            <span aria-hidden="true" class="mr-1.5">↗</span>{{ en.safety.shareCta }}
-          </Button>
-          <SaveLocationButton
-            v-if="coords && label && !overrideLabel"
-            :lat="coords.lat"
-            :lon="coords.lon"
-            :label="label"
-            kind="home"
-          />
-          <Button variant="ghost" size="sm" @click="expanded = !expanded">
-            {{ expanded ? 'Hide details' : 'Why this score?' }}
-            <svg
-              class="inline-block ml-1 w-3 h-3 transition-transform duration-200"
-              :class="{ 'rotate-180': expanded }"
-              viewBox="0 0 12 12" fill="none" aria-hidden="true"
-            >
-              <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5"
-                stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </Button>
+      <div class="w-full text-left">
+        <!-- Compact card: ring + band/updated + actions, one row -->
+        <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+          <Gauge :value="score.score" :band="score.band" :size="56" :show-label="false" />
+          <div class="flex-1 min-w-0">
+            <p class="text-base font-semibold text-ink-primary truncate">{{ headline }}</p>
+            <p v-if="updatedAgo" class="text-ink-dim text-xs mt-0.5">{{ updatedAgo }}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <SaveLocationButton
+              v-if="coords && label && !overrideLabel"
+              :lat="coords.lat"
+              :lon="coords.lon"
+              :label="label"
+              kind="home"
+            />
+            <Button variant="ghost" size="sm" @click="expanded = !expanded">
+              Why?
+              <svg
+                class="inline-block ml-1 w-3 h-3 transition-transform duration-200"
+                :class="{ 'rotate-180': expanded }"
+                viewBox="0 0 12 12" fill="none" aria-hidden="true"
+              >
+                <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </Button>
+          </div>
         </div>
 
         <!-- ── Details panel ── -->
         <div v-if="expanded" class="w-full text-left mt-4 pt-4 border-t border-white/10 space-y-5">
+
+          <Button variant="ghost" size="sm" @click="doShare">
+            <span aria-hidden="true" class="mr-1.5">↗</span>{{ en.safety.shareCta }}
+          </Button>
 
           <!-- Location search override -->
           <div>
@@ -233,6 +244,7 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
             All conditions within normal range.
           </p>
         </div>
+      </div>
       </template>
 
       <template v-else-if="error">

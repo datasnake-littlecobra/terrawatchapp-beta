@@ -41,7 +41,10 @@ const sections = computed<NavSection[]>(() => {
         { to: '/alerts',     icon: 'bell',     label: 'Alerts' },
         { to: '/events',     icon: 'globe',    label: 'Global Events' },
         { to: '/events/map', icon: 'map-pin',  label: 'Events Map' },
-        { to: '/ocean',      icon: 'waves',    label: 'Ocean Monitoring' },
+        // Ocean Monitoring hidden (Phase 7a): both its data sources
+        // (ingest-ndbc, ds-proprietary-tick) are paused — nothing to show.
+        // Route stays live at /ocean, just unlisted. Un-hide once one of
+        // those pipelines is resumed.
       ],
     },
     {
@@ -60,13 +63,16 @@ const sections = computed<NavSection[]>(() => {
     {
       label: 'Tools',
       items: [
-        { to: '/ask',       icon: 'message',        label: 'Ask Terra' },
-        { to: '/travel',    icon: 'navigation',     label: 'Travel Advisory' },
-        { to: '/bookmarks', icon: 'bookmark',       label: 'Bookmarks' },
-        { to: '/discover',  icon: 'compass',        label: 'Discover', soon: true },
-        { to: '/blog',      icon: 'pen',            label: 'Blog' },
-        { to: '/about',     icon: 'heart',          label: 'Support DataSnake' },
-        { to: '/settings',  icon: 'settings',       label: 'Settings' },
+        { to: '/ask',         icon: 'message',        label: 'Ask Terra' },
+        { to: '/travel',      icon: 'navigation',     label: 'Travel Advisory' },
+        { to: '/bookmarks',   icon: 'bookmark',       label: 'Bookmarks' },
+        { to: '/discover',    icon: 'compass',        label: 'Discover', soon: true },
+        { to: '/blog',        icon: 'pen',            label: 'Blog' },
+        // Phase 7b: cross-cutting API reference, not vertical-specific —
+        // lives in Tools rather than nested under Insurance.
+        { to: '/developers',  icon: 'code',           label: 'Developers' },
+        { to: '/about',       icon: 'heart',          label: 'Support DataSnake' },
+        { to: '/settings',    icon: 'settings',       label: 'Settings' },
       ],
     },
     {
@@ -178,6 +184,9 @@ const sections = computed<NavSection[]>(() => {
                 </template>
                 <template v-else-if="item.icon === 'tornado'">
                   <path d="M3 5h18M5 9h14M7 13h10M9 17h6M11 21h2"/>
+                </template>
+                <template v-else-if="item.icon === 'code'">
+                  <path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>
                 </template>
                 <template v-else-if="item.icon === 'pen'">
                   <path d="M12 19h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/>
