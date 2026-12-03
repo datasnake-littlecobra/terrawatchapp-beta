@@ -78,21 +78,22 @@ const askContext = computed(() => ({
     <header>
       <p class="text-ink-muted text-xs tracking-widest uppercase">Hazards · Tornado</p>
       <h1 class="text-2xl sm:text-3xl font-semibold text-ink-primary mt-1">
-        Tornado risk, three tiers deep
+        Tornado risk, built honestly in stages
       </h1>
       <p class="text-ink-muted text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
-        Starting with one hazard and building it honestly: Tier 1 below is
-        real data — a monthly count, a chart, and the raw rows behind it —
-        not a demo. Tiers 2 and 3 are shown as what they actually are
-        today: not yet built, rather than faked.
+        Starting with one hazard and building it honestly: what's live
+        below is real data — a monthly count, a chart, and the raw rows
+        behind it — not a demo. What's coming next and what's on the
+        roadmap are labeled for what they actually are today: not yet
+        built, rather than faked.
       </p>
     </header>
 
-    <!-- Tier 1 — live climatology: chart + raw table -->
+    <!-- Live now — live climatology: chart + raw table -->
     <Card padded>
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-ink-muted text-xs tracking-widest uppercase">Tier 1 · Live</p>
+          <p class="text-ink-muted text-xs tracking-widest uppercase">Live now</p>
           <h2 class="text-lg font-semibold text-ink-primary mt-1">Tornado climatology</h2>
         </div>
         <button
@@ -147,9 +148,9 @@ const askContext = computed(() => ({
       />
     </Card>
 
-    <!-- Tier 2 — SPC outlook, not yet live -->
+    <!-- Coming next — SPC outlook, not yet live -->
     <Card padded class="opacity-80">
-      <p class="text-ink-muted text-xs tracking-widest uppercase">Tier 2 · Not yet live</p>
+      <p class="text-ink-muted text-xs tracking-widest uppercase">Coming next</p>
       <h2 class="text-lg font-semibold text-ink-primary mt-1">The Storm Prediction Center's own forecast</h2>
       <p class="text-ink-muted text-sm mt-2 leading-relaxed">
         SPC publishes its own convective outlooks — the agency's actual
@@ -160,9 +161,9 @@ const askContext = computed(() => ({
       </p>
     </Card>
 
-    <!-- Tier 3 — future ML nowcasting -->
+    <!-- On the roadmap — future ML nowcasting -->
     <Card padded class="opacity-60">
-      <p class="text-ink-muted text-xs tracking-widest uppercase">Tier 3 · Future research</p>
+      <p class="text-ink-muted text-xs tracking-widest uppercase">On the roadmap</p>
       <h2 class="text-lg font-semibold text-ink-primary mt-1">True ML nowcasting</h2>
       <p class="text-ink-muted text-sm mt-2 leading-relaxed">
         Genuine short-horizon tornado nowcasting from radar/model data is
