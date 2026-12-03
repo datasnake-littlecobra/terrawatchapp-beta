@@ -127,3 +127,42 @@ export async function fetchCategoryCounts(windowDays = 30): Promise<CategoryCoun
 export function canUseEventsDb(): boolean {
   return supabaseConfigured
 }
+
+// Phase 8.2 — permanent, tiny monthly rollup (never pruned; see
+// migration 0054). Powers the Tornado hub's monthly chart.
+export interface CategoryRollupPoint {
+  month:        Date
+  totalCount:   number
+  dangerCount:  number
+  cautionCount: number
+  safeCount:    number
+}
+
+interface CategoryRollupRow {
+  month:         string
+  total_count:   number
+  danger_count:  number
+  caution_count: number
+  safe_count:    number
+}
+
+export async function fetchCategoryRollupHistory(
+  category: string,
+  months = 12,
+): Promise<CategoryRollupPoint[]> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('events_category_rollup_history', {
+    category_filter: category,
+    months,
+  })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as CategoryRollupRow[])
+    .map((r) => ({
+      month:        new Date(`${r.month}T00:00:00Z`),
+      totalCount:   Number(r.total_count ?? 0),
+      dangerCount:  Number(r.danger_count ?? 0),
+      cautionCount: Number(r.caution_count ?? 0),
+      safeCount:    Number(r.safe_count ?? 0),
+    }))
+    .sort((a, b) => a.month.getTime() - b.month.getTime())
+}

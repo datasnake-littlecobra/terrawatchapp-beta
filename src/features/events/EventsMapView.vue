@@ -63,13 +63,22 @@ function drawMarkers() {
   clearMarkers()
   for (const ev of filtered.value) {
     if (!ev.location) continue
+    // Outer hit-area is 44x44 (comfortable mobile tap target) with the
+    // 12px visible dot centered inside it — the dot alone was too small
+    // to reliably tap on a phone.
     const el = Object.assign(document.createElement('div'), { className: '' })
     el.style.cssText = [
-      `width:12px;height:12px;border-radius:9999px;cursor:pointer;`,
+      `width:44px;height:44px;cursor:pointer;`,
+      `display:flex;align-items:center;justify-content:center;`,
+    ].join('')
+    const dot = document.createElement('div')
+    dot.style.cssText = [
+      `width:12px;height:12px;border-radius:9999px;`,
       `background:${severityColor[ev.severity]};`,
       `border:2px solid rgba(0,0,0,0.4);`,
       `box-shadow:0 0 0 2px ${severityColor[ev.severity]}40;`,
     ].join('')
+    el.appendChild(dot)
     const m = new maplibregl.Marker({ element: el })
       .setLngLat([ev.location.lon, ev.location.lat])
       .addTo(map.value)
