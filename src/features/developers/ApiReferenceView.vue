@@ -87,6 +87,23 @@ const responseExample = `{
 function copy(s: string) {
   void navigator.clipboard?.writeText(s)
 }
+
+const rollupCurlExample = `curl -X POST "${baseUrl}/rest/v1/rpc/events_category_rollup_history" \\
+  -H "apikey: <your-anon-key>" \\
+  -H "Content-Type: application/json" \\
+  -d '{"category_filter": "flood", "months": 12}'`
+
+// Real response shape, from this RPC's actual output the day this
+// section was written — not an invented example.
+const rollupResponseExample = `[
+  {
+    "month": "2026-12-01",
+    "total_count": 24,
+    "danger_count": 16,
+    "caution_count": 0,
+    "safe_count": 8
+  }
+]`
 </script>
 
 <template>
@@ -98,8 +115,8 @@ function copy(s: string) {
           Every public endpoint, in one place
         </h1>
         <p class="text-ink-muted text-sm sm:text-base mt-2 max-w-2xl">
-          One section per product area — Insurance today, more as new
-          hazard tools ship (a tornado climatology endpoint is next).
+          One section per product area — Insurance and Hazards today,
+          more as new hazard tools ship.
         </p>
       </header>
 
@@ -244,6 +261,65 @@ function copy(s: string) {
         <!-- How-is-this-calculated panel (self-documenting workflow) -->
         <Card padded>
           <MetricInfoPanel id="api.risk-verdict-endpoint" standalone />
+        </Card>
+      </div>
+
+      <!-- Section: Hazards -->
+      <div class="space-y-5">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center text-[10px] uppercase tracking-widest font-semibold text-safe bg-safe/10 border border-safe/30 rounded px-2 py-1">
+            Hazards
+          </span>
+          <h2 class="text-lg font-semibold text-ink-primary">Category rollup — monthly hazard counts</h2>
+        </div>
+        <p class="text-ink-muted text-sm max-w-2xl -mt-2">
+          A Postgres RPC returning monthly event counts for any ingested
+          hazard category (tornado, flood, earthquake, ...), backed by
+          <code class="text-accent">public.events_category_rollup</code> —
+          the same permanent, never-pruned table the Tornado hub's chart
+          reads from. Public, anon-accessible — no API key required.
+        </p>
+
+        <Card padded>
+          <p class="text-[10px] uppercase tracking-widest text-ink-muted/60">Endpoint</p>
+          <div class="mt-1.5">
+            <code class="text-accent text-sm font-mono break-all">POST {{ baseUrl }}/rest/v1/rpc/events_category_rollup_history</code>
+          </div>
+          <p class="text-ink-muted text-xs mt-2">
+            Or via the Supabase JS client:
+            <code class="text-accent">supabase.rpc('events_category_rollup_history', {{ '{' }} category_filter, months {{ '}' }})</code>
+          </p>
+        </Card>
+
+        <Card padded>
+          <h3 class="text-base font-semibold text-ink-primary mb-2">Request body</h3>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-[10px] uppercase tracking-widest text-ink-muted/60 border-b border-white/5">
+                <th class="text-left py-2 px-3">Field</th>
+                <th class="text-left py-2 px-3">Type</th>
+                <th class="text-left py-2 px-3">Notes</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5 text-ink-primary">
+              <tr><td class="py-2 px-3 font-mono text-xs">category_filter</td><td class="py-2 px-3 text-xs text-ink-muted">string</td><td class="py-2 px-3 text-xs">e.g. "tornado", "flood", "earthquake" — matches public.events.category.</td></tr>
+              <tr><td class="py-2 px-3 font-mono text-xs">months</td><td class="py-2 px-3 text-xs text-ink-muted">integer</td><td class="py-2 px-3 text-xs">How many months of history to return, most recent first. Default 12.</td></tr>
+            </tbody>
+          </table>
+        </Card>
+
+        <Card padded>
+          <h3 class="text-base font-semibold text-ink-primary mb-2">Example</h3>
+          <pre class="rounded-lg border border-white/5 bg-surface-0/40 p-3 text-xs font-mono text-ink-primary overflow-x-auto">{{ rollupCurlExample }}</pre>
+        </Card>
+
+        <Card padded>
+          <h3 class="text-base font-semibold text-ink-primary mb-2">Response (200 OK)</h3>
+          <pre class="rounded-lg border border-white/5 bg-surface-0/40 p-3 text-xs font-mono text-ink-primary overflow-x-auto">{{ rollupResponseExample }}</pre>
+          <p class="text-ink-muted text-xs mt-3">
+            One row per month that has data — months with zero events in
+            that category simply don't appear (not a zero-filled row).
+          </p>
         </Card>
       </div>
 
