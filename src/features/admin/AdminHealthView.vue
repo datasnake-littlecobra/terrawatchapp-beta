@@ -8,22 +8,35 @@ import Card from '@/ui/Card.vue'
 import {
   fetchHealthSummary,
   fetchHealthTrend,
+  fetchStorageSummary,
+  fetchCategoryVolume,
   type HealthSummaryRow,
   type HealthTrendPoint,
   type HealthStatus,
+  type StorageSummaryRow,
+  type CategoryVolumeRow,
 } from '@/services/health'
 
 const summary = ref<HealthSummaryRow[]>([])
 const trend = ref<HealthTrendPoint[]>([])
+const storage = ref<StorageSummaryRow[]>([])
+const categoryVolume = ref<CategoryVolumeRow[]>([])
 const loading = ref(true)
 const errorMsg = ref<string | null>(null)
 
 async function load() {
   loading.value = true
   try {
-    const [s, t] = await Promise.all([fetchHealthSummary(), fetchHealthTrend(168)])
+    const [s, t, st, cv] = await Promise.all([
+      fetchHealthSummary(),
+      fetchHealthTrend(168),
+      fetchStorageSummary(),
+      fetchCategoryVolume(),
+    ])
     summary.value = s
     trend.value = t
+    storage.value = st
+    categoryVolume.value = cv
     errorMsg.value = null
   } catch (e) {
     errorMsg.value = e instanceof Error ? e.message : 'Failed to load.'
@@ -202,5 +215,59 @@ function fmtNum(n: number): string {
       <span class="text-danger">failing</span> = no cron run in last 4h.
       <code>compute_health_snapshot()</code> runs every 30 minutes.
     </p>
+
+    <!-- Database size — direct answer to "is the DB growing again" -->
+    <h2 class="text-lg font-semibold text-ink-primary mt-8 mb-3">Database size</h2>
+    <Card padded>
+      <div v-if="!storage.length" class="text-ink-muted text-sm">
+        {{ loading ? 'Loading…' : 'No data (admin only).' }}
+      </div>
+      <table v-else class="w-full text-sm">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-ink-muted/70 border-b border-white/5">
+            <th class="text-left py-2 font-medium">Table</th>
+            <th class="text-right py-2 font-medium">Rows</th>
+            <th class="text-right py-2 font-medium">Disk size</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in storage" :key="t.tableName" class="border-b border-white/5 last:border-0">
+            <td class="py-2 pr-2 font-mono text-xs text-ink-primary">{{ t.tableName }}</td>
+            <td class="py-2 pr-2 text-right num">{{ fmtNum(t.rowCount) }}</td>
+            <td class="py-2 pr-2 text-right num text-ink-muted">{{ t.totalSize }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </Card>
+
+    <!-- Category volume — direct answer to "do we have enough data to show" -->
+    <h2 class="text-lg font-semibold text-ink-primary mt-8 mb-3">Event volume by category</h2>
+    <Card padded>
+      <div v-if="!categoryVolume.length" class="text-ink-muted text-sm">
+        {{ loading ? 'Loading…' : 'No data (admin only).' }}
+      </div>
+      <table v-else class="w-full text-sm">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-ink-muted/70 border-b border-white/5">
+            <th class="text-left py-2 font-medium">Kind</th>
+            <th class="text-left py-2 font-medium">Category</th>
+            <th class="text-right py-2 font-medium">Total</th>
+            <th class="text-right py-2 font-medium">24h</th>
+            <th class="text-right py-2 font-medium">7d</th>
+            <th class="text-right py-2 font-medium hidden sm:table-cell">Newest</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in categoryVolume" :key="`${c.kind}-${c.category}`" class="border-b border-white/5 last:border-0">
+            <td class="py-2 pr-2 text-ink-muted text-xs">{{ c.kind }}</td>
+            <td class="py-2 pr-2 font-mono text-xs text-ink-primary">{{ c.category }}</td>
+            <td class="py-2 pr-2 text-right num">{{ fmtNum(c.totalRows) }}</td>
+            <td class="py-2 pr-2 text-right num text-ink-muted">{{ fmtNum(c.rows24h) }}</td>
+            <td class="py-2 pr-2 text-right num text-ink-muted">{{ fmtNum(c.rows7d) }}</td>
+            <td class="py-2 pr-2 text-right num text-xs text-ink-muted hidden sm:table-cell">{{ fmtRel(c.newestOccurredAt) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </Card>
   </div>
 </template>
