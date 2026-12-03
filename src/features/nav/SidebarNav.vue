@@ -51,7 +51,7 @@ const sections = computed<NavSection[]>(() => {
       label: 'Hazards',
       items: [
         { to: '/hazards/tornado', icon: 'tornado', label: 'Tornado' },
-        { to: '/hazards/seismic', icon: 'seismic', label: 'Seismic' },
+        { to: '/hazards/earthquake', icon: 'seismic', label: 'Earthquake' },
         { to: '/hazards/flood',   icon: 'flood',   label: 'Flood' },
       ],
     },

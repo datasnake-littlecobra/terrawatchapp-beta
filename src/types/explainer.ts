@@ -54,19 +54,14 @@ export const TAB_ORDER: Record<string, string[]> = {
   insurance: [
     'overview',
     'verdict',
-    'map',
-    'ep-curves',
-    'parametric',
     'underwriting',
     'portfolio',
-    'claims',
-    'pipeline',
     'api',
     'admin',
   ],
-  tornado: ['overview'],
-  seismic: ['overview'],
-  flood:   ['overview'],
+  tornado:    ['overview'],
+  earthquake: ['overview'],
+  flood:      ['overview'],
 }
 
 export const TAB_LABELS: Record<string, Record<string, string>> = {
@@ -81,7 +76,7 @@ export const TAB_LABELS: Record<string, Record<string, string>> = {
   tornado: {
     'overview': 'Overview',
   },
-  seismic: {
+  earthquake: {
     'overview': 'Overview',
   },
   flood: {
@@ -101,8 +96,8 @@ export const TAB_ROUTES: Record<string, Record<string, string>> = {
   tornado: {
     'overview': '/hazards/tornado',
   },
-  seismic: {
-    'overview': '/hazards/seismic',
+  earthquake: {
+    'overview': '/hazards/earthquake',
   },
   flood: {
     'overview': '/hazards/flood',

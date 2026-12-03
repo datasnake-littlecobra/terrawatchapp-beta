@@ -74,9 +74,13 @@ const routes: RouteRecordRaw[] = [
   // climatology) is real now; "Coming next"/"On the roadmap" render as
   // honest "not yet live" placeholders rather than faked data.
   { path: '/hazards/tornado', name: 'hazards-tornado', component: () => import('@/features/hazards/tornado/TornadoHubView.vue') },
-  // Phase 10 — Seismic hub. Second hazard, same pattern, reusing the
-  // generic rollup infra unchanged (no new migration needed).
-  { path: '/hazards/seismic', name: 'hazards-seismic', component: () => import('@/features/hazards/seismic/SeismicHubView.vue') },
+  // Phase 10 — Earthquake hub (originally labeled "Seismic" — renamed in
+  // Phase 10.1 since only category='earthquake' is tracked here, not the
+  // broader kind='seismic' volcano/tsunami scope). Second hazard, same
+  // pattern, reusing the generic rollup infra unchanged (no new
+  // migration needed).
+  { path: '/hazards/earthquake', name: 'hazards-earthquake', component: () => import('@/features/hazards/earthquake/EarthquakeHubView.vue') },
+  { path: '/hazards/seismic', redirect: '/hazards/earthquake' },
   // Phase 11 — Flood hub. Third hazard, same ingest-weather pipeline as
   // Tornado (just category='flood'), same generic rollup infra.
   { path: '/hazards/flood', name: 'hazards-flood', component: () => import('@/features/hazards/flood/FloodHubView.vue') },
