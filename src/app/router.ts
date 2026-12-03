@@ -70,10 +70,13 @@ const routes: RouteRecordRaw[] = [
   { path: '/insurance/claims',     redirect: '/insurance' },
   { path: '/insurance/pipeline',   redirect: '/insurance' },
 
-  // Phase 4 — Tornado hub. Three-tier build-out: Tier 1 (live NWS alert
-  // climatology) is real now; Tiers 2/3 render as honest "not yet live"
-  // placeholders rather than faked data.
+  // Phase 4 — Tornado hub. Built in stages: "Live now" (live NWS alert
+  // climatology) is real now; "Coming next"/"On the roadmap" render as
+  // honest "not yet live" placeholders rather than faked data.
   { path: '/hazards/tornado', name: 'hazards-tornado', component: () => import('@/features/hazards/tornado/TornadoHubView.vue') },
+  // Phase 10 — Seismic hub. Second hazard, same pattern, reusing the
+  // generic rollup infra unchanged (no new migration needed).
+  { path: '/hazards/seismic', name: 'hazards-seismic', component: () => import('@/features/hazards/seismic/SeismicHubView.vue') },
 
   // Phase 7b — consolidated app-wide API reference (was /insurance/api).
   { path: '/developers', name: 'developers', component: () => import('@/features/developers/ApiReferenceView.vue') },

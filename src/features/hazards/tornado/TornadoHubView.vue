@@ -11,7 +11,7 @@ import SqlInterpretationPanel from '@/ui/SqlInterpretationPanel.vue'
 import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import AskTerraEmbed from '@/ui/AskTerraEmbed.vue'
 import TimeSeriesChart from '@/features/monitoring/TimeSeriesChart.vue'
-import EventsDataTable from './EventsDataTable.vue'
+import EventsDataTable from '../shared/EventsDataTable.vue'
 import { useLiveAnchorQuery } from '@/composables/useLiveAnchorQuery'
 import { fetchAllEvents, fetchCategoryRollupHistory, canUseEventsDb } from '@/services/events'
 import { useMeta } from '@/composables/useMeta'
@@ -138,7 +138,12 @@ const askContext = computed(() => ({
 
       <!-- Raw events table -->
       <div class="mt-6">
-        <EventsDataTable :events="events ?? []" />
+        <EventsDataTable
+          :events="events ?? []"
+          hazard-label="tornado"
+          :window-days="RAW_WINDOW_DAYS"
+          csv-filename-prefix="terrawatch-tornado-events"
+        />
       </div>
       <SqlInterpretationPanel
         :query="rawSql"
