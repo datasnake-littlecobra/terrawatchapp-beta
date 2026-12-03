@@ -10,13 +10,8 @@ interface Tab { to: string; label: string; short?: string }
 const tabs: Tab[] = [
   { to: '/insurance',            label: 'Overview',         short: 'Overview' },
   { to: '/insurance/verdict',    label: 'Risk Verdict',     short: 'Verdict' },
-  { to: '/insurance/map',        label: 'Command Center',   short: 'Map' },
-  { to: '/insurance/ep-curves',  label: 'EP Curves',        short: 'EP' },
-  { to: '/insurance/parametric', label: 'Parametric',       short: 'Parametric' },
-  { to: '/insurance/underwriting', label: 'Underwriting',   short: 'UW' },
   { to: '/insurance/portfolio',  label: 'Portfolio',        short: 'Portfolio' },
-  { to: '/insurance/claims',     label: 'Claims',           short: 'Claims' },
-  { to: '/insurance/pipeline',   label: 'Pipeline',         short: 'Pipeline' },
+  { to: '/insurance/underwriting', label: 'Underwriting',   short: 'UW' },
   { to: '/insurance/glossary',   label: 'Glossary',         short: 'Glossary' },
 ]
 

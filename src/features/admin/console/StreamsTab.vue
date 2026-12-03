@@ -133,8 +133,7 @@ onMounted(async () => {
     <NarrativeCard
       eyebrow="Ops Console · Streams"
       title="Live data flowing in"
-      body="What the platform is breathing right now. Pick any sensor (public or proprietary), pick a parameter, then watch the raw stream + the rolling z-score anomalies + the correlated peer parameter. The same machinery powers the public /insurance/pipeline page — this tab gives operators the unfiltered view across the entire fleet."
-      :links="[{ to: '/insurance/pipeline', label: 'Public pipeline view' }]"
+      body="What the platform is breathing right now. Pick any sensor (public or proprietary), pick a parameter, then watch the raw stream + the rolling z-score anomalies + the correlated peer parameter. Operator-only view across the entire fleet."
     />
 
     <!-- Sensor + parameter controls -->

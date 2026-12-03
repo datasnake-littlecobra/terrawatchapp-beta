@@ -187,6 +187,54 @@ export async function uploadPolicies(tenantId: string, rows: PolicyUploadRow[]):
 // Read — RLS-protected direct query
 // =====================================================================
 
+export interface PolicyWithRisk {
+  id:                string
+  policyIdExternal:  string
+  region:            string
+  state:             string | null
+  countyFips:        string | null
+  exposureUsd:       number
+  riskScore:         number | null
+  perils:            string[]
+  premiumUsd:        number | null
+}
+
+interface PolicyWithRiskRaw {
+  id:                  string
+  policy_id_external:  string
+  region:              string
+  state:               string | null
+  county_fips:         string | null
+  exposure_usd:        number | string
+  risk_score:          number | string | null
+  perils:              string[]
+  premium_usd:         number | string | null
+}
+
+// Per-policy risk join (public.policies LEFT JOIN public.fema_nri on
+// county_fips) — drives the real distribution/scatter/heatmap/fairness
+// charts on /insurance/portfolio. A null riskScore means the policy's
+// county_fips didn't match FEMA NRI (or wasn't set on upload) — charts
+// should exclude such rows from risk-based calcs rather than guess.
+export async function fetchTenantPoliciesWithRisk(tenantId: string, maxRows = 5000): Promise<PolicyWithRisk[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc('tenant_policies_with_risk', {
+    p_tenant: tenantId, max_rows: maxRows,
+  })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as PolicyWithRiskRaw[]).map((r) => ({
+    id:               r.id,
+    policyIdExternal: r.policy_id_external,
+    region:           r.region,
+    state:            r.state,
+    countyFips:       r.county_fips,
+    exposureUsd:      Number(r.exposure_usd),
+    riskScore:        r.risk_score == null ? null : Number(r.risk_score),
+    perils:           r.perils ?? [],
+    premiumUsd:       r.premium_usd == null ? null : Number(r.premium_usd),
+  }))
+}
+
 export async function fetchTenantPolicies(tenantId: string, limit = 5000): Promise<PolicyRow[]> {
   if (!supabase) return []
   const { data, error } = await supabase

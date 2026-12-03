@@ -10,11 +10,10 @@
 //   2. NASA FIRMS fire detections — addFirmsLayer(map, detections)
 //   3. NOAA NWS sensor markers    — addNoaaNwsMarkers(map, sensors)
 //
-// No page currently wires these in (CommandCenterView.vue's map still
-// renders calibrated mock RISK_CELLS, not these three real sources) —
-// this module is prep for the future Tornado hub and/or a real
-// /insurance/map upgrade. Nothing here is a stub: every function is
-// the exact working logic that previously ran in MapView.vue.
+// No page currently wires these in — this module is prep for the future
+// Tornado hub and/or a real Insurance map (the old mock-data Command
+// Center page was cut in Phase 9). Nothing here is a stub: every
+// function is the exact working logic that previously ran in MapView.vue.
 
 import maplibregl from 'maplibre-gl'
 import type { FirmsDetection, NoaaNwsSensor } from '@/services/weatherIntelligence'

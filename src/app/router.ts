@@ -44,27 +44,31 @@ const routes: RouteRecordRaw[] = [
   // Phase 9.12 — Insurance MVP. Public dashboard at /insurance — partner
   // demo + LinkedIn / X share asset. FEMA NRI county-level data plus
   // live cross-reference to the events pipeline.
-  // Phase 9.12.1 — six DataSnake-fleet "preview" modules using mock data.
+  // Phase 9 (rebuild) — cut the mock-data-only modules (Command Center,
+  // EP Curves, Parametric, Claims, Pipeline Showcase): each presupposed a
+  // DataSnake sensor fleet that doesn't exist. Kept only what's real or
+  // realistically achievable from data we actually have.
   { path: '/insurance',            name: 'insurance',            component: () => import('@/features/insurance/InsuranceDashboardView.vue') },
   { path: '/insurance/verdict',    name: 'insurance-verdict',    component: () => import('@/features/insurance/RiskVerdictView.vue') },
-  { path: '/insurance/map',        name: 'insurance-map',        component: () => import('@/features/insurance/CommandCenterView.vue') },
-  { path: '/insurance/ep-curves',  name: 'insurance-ep-curves',  component: () => import('@/features/insurance/EpCurveView.vue') },
-  { path: '/insurance/parametric', name: 'insurance-parametric', component: () => import('@/features/insurance/ParametricView.vue') },
   { path: '/insurance/portfolio',  name: 'insurance-portfolio',  component: () => import('@/features/insurance/PortfolioView.vue') },
   // Phase 9.14 — Authed CSV upload of an insurer's policy book. RLS-gated per tenant.
   { path: '/insurance/portfolio/upload', name: 'insurance-portfolio-upload', component: () => import('@/features/insurance/PortfolioUploadView.vue') },
-  { path: '/insurance/claims',     name: 'insurance-claims',     component: () => import('@/features/insurance/ClaimsView.vue') },
   // Phase 9.12.2 — Glossary: every per-card explainer rendered fully-expanded.
   { path: '/insurance/glossary',   name: 'insurance-glossary',   component: () => import('@/features/insurance/GlossaryView.vue') },
   // Phase 9.13 — Public docs for the Insurance Risk API (POST endpoint).
   // Phase 7b — consolidated into /developers (one API reference app-wide,
   // not one per vertical); redirect keeps any existing bookmark working.
   { path: '/insurance/api', redirect: '/developers' },
-  // Phase 9.13.2 — Live sensor data pipeline showcase: raw → transformed → business outputs.
-  { path: '/insurance/pipeline',   name: 'insurance-pipeline',   component: () => import('@/features/insurance/PipelineShowcaseView.vue') },
   // Phase 2 (Weather Intelligence retirement) — rehomed from the retired
   // /weather-intelligence/underwriting: FEMA NRI alone vs FEMA NRI + live modifiers.
   { path: '/insurance/underwriting', name: 'insurance-underwriting', component: () => import('@/features/insurance/UnderwritingView.vue') },
+  // Phase 9 (rebuild) — bookmarks to the cut pages redirect to Overview
+  // rather than 404ing.
+  { path: '/insurance/map',        redirect: '/insurance' },
+  { path: '/insurance/ep-curves',  redirect: '/insurance' },
+  { path: '/insurance/parametric', redirect: '/insurance' },
+  { path: '/insurance/claims',     redirect: '/insurance' },
+  { path: '/insurance/pipeline',   redirect: '/insurance' },
 
   // Phase 4 — Tornado hub. Three-tier build-out: Tier 1 (live NWS alert
   // climatology) is real now; Tiers 2/3 render as honest "not yet live"

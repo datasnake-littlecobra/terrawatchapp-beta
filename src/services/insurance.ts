@@ -2,6 +2,7 @@
 // All RPCs are public (anon-readable); no auth gate.
 
 import { requireSupabase } from './supabase'
+import type { Peril, RiskLabel } from '@/data/insurance-mock'
 
 // ---------- Counters --------------------------------------------------
 
@@ -262,6 +263,103 @@ export async function fetchActiveThreatsInHighRisk(
     matchedCountyFips: r.matched_county_fips,
     matchedRiskScore:  Number(r.matched_risk_score),
   }))
+}
+
+// ---------- County/state search (Risk Verdict search box) -------------
+
+export interface CountySearchResult {
+  countyFips: string
+  state:      string
+  countyName: string
+  riskScore:  number | null
+}
+
+interface CountySearchResultRaw {
+  county_fips: string
+  state:       string
+  county_name: string
+  risk_score:  number | string | null
+}
+
+export async function searchCounties(q: string, maxRows: number = 8): Promise<CountySearchResult[]> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('insurance_search_counties', { q, max_rows: maxRows })
+  if (error) throw error
+  return ((data as CountySearchResultRaw[] | null) ?? []).map((r) => ({
+    countyFips: r.county_fips,
+    state:      r.state,
+    countyName: r.county_name,
+    riskScore:  numOrNull(r.risk_score),
+  }))
+}
+
+// ---------- Risk verdict (address/county-level underwriting verdict) --
+
+export interface RiskVerdictActiveEvent {
+  id:         string
+  category:   string
+  severity:   string
+  title:      string
+  occurredAt: Date
+}
+
+export interface RiskVerdict {
+  matchedCounty:   { fips: string; name: string; state: string }
+  riskScore:       number
+  riskLabel:       RiskLabel
+  verdict:         string
+  premiumMultiplier: number
+  aalMultiplier:     number
+  perils:          Record<Peril, number>
+  dominantPeril:   Peril
+  activeEventsInState: RiskVerdictActiveEvent[]
+  dataSources:     string[]
+  lastUpdated:     Date
+}
+
+interface RiskVerdictRaw {
+  error?:              string
+  matched_county:      { fips: string; name: string; state: string }
+  risk_score:          number | string
+  risk_label:          RiskLabel
+  verdict:             string
+  premium_multiplier:  number | string
+  aal_multiplier:      number | string
+  perils:              Record<Peril, number | string>
+  dominant_peril:      Peril
+  active_events_in_state: Array<{ id: string; category: string; severity: string; title: string; occurred_at: string }>
+  data_sources:        string[]
+  last_updated:        string
+}
+
+export async function fetchRiskVerdict(countyFips: string): Promise<RiskVerdict | null> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('insurance_risk_verdict', { p_county_fips: countyFips })
+  if (error) throw error
+  const r = data as RiskVerdictRaw | null
+  if (!r || r.error) return null
+  const perils = r.perils
+  return {
+    matchedCounty:     r.matched_county,
+    riskScore:         Number(r.risk_score),
+    riskLabel:         r.risk_label,
+    verdict:           r.verdict,
+    premiumMultiplier: Number(r.premium_multiplier),
+    aalMultiplier:     Number(r.aal_multiplier),
+    perils: {
+      flood:    Number(perils.flood),
+      seismic:  Number(perils.seismic),
+      wind:     Number(perils.wind),
+      wildfire: Number(perils.wildfire),
+      surge:    Number(perils.surge),
+    },
+    dominantPeril: r.dominant_peril,
+    activeEventsInState: (r.active_events_in_state ?? []).map((e) => ({
+      id: e.id, category: e.category, severity: e.severity, title: e.title, occurredAt: new Date(e.occurred_at),
+    })),
+    dataSources: r.data_sources ?? [],
+    lastUpdated: new Date(r.last_updated),
+  }
 }
 
 // ---------- Choropleth feed (kept for future county-map support) ------
