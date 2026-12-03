@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex flex-col h-[calc(100dvh-4rem)] lg:h-dvh">
+  <div class="relative flex flex-col h-[calc(100dvh-4rem)] lg:h-dvh">
     <!-- toolbar -->
     <div class="shrink-0 px-4 py-3 border-b border-white/5 bg-surface-0/90 backdrop-blur space-y-2">
       <div class="flex items-center gap-3">
