@@ -464,7 +464,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
 
   'tornado.tier1-climatology': {
     id: 'tornado.tier1-climatology',
-    title: 'Tornado climatology — Tier 1',
+    title: 'Tornado climatology — live now',
     section: 'tornado',
     tab: 'overview',
     tabLabel: 'Overview',
@@ -474,12 +474,37 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
       { label: 'Tornado event count', expression: 'count(*) where kind=\'weather\' and category=\'tornado\' and occurred_at >= now() - interval \'90 days\'', explanation: 'Every NWS Tornado Watch/Warning ingested in the trailing 90 days. No modeling — a literal count.' },
     ],
     observation: 'ingest-weather pulls NWS\'s active-alerts feed and tags every alert whose event name contains "tornado" with category=\'tornado\' (see nwsCategory() in supabase/functions/_shared/ingest-common.ts). This count is that tag, queried straight back.',
-    risk_interpretation: 'A raw count over a rolling window is the simplest honest signal: how often has this actually happened here recently. It carries no forecast skill on its own — that\'s Tier 2 (the agency\'s own forecast) and Tier 3 (future nowcasting), both built on top of this same real data, not instead of it.',
-    financial_interpretation: 'Tier 1 alone is enough to flag "this region sees tornado activity" for underwriting or travel-advisory purposes — it is not enough to price a specific trip or policy day-by-day. That needs Tier 2/3.',
-    business_decision: 'Ship Tier 1 now because it is real and buildable today. Hold Tier 2 (SPC outlook ingestion) and Tier 3 (ML nowcasting) as clearly-labeled "not yet live" sections rather than fake them.',
+    risk_interpretation: 'A raw count over a rolling window is the simplest honest signal: how often has this actually happened here recently. It carries no forecast skill on its own — that\'s "Coming next" (the agency\'s own forecast) and "On the roadmap" (future nowcasting), both built on top of this same real data, not instead of it.',
+    financial_interpretation: 'This section alone is enough to flag "this region sees tornado activity" for underwriting or travel-advisory purposes — it is not enough to price a specific trip or policy day-by-day. That needs the SPC outlook or nowcasting work further down the page.',
+    business_decision: 'Ship the live climatology now because it is real and buildable today. Hold SPC outlook ingestion and ML nowcasting as clearly-labeled "not yet live" sections rather than fake them.',
     limitations: [
       'Depends on the ingest-weather Edge Function actually running — it is currently paused/broken (tracked separately) and may show zero rows until that\'s fixed.',
       'NWS alerts are warnings/watches issued by humans, not a model of actual tornado touchdown locations — this is an alert-activity count, not a damage or occurrence model.',
+    ],
+  },
+
+  // =================================================================
+  // Phase 10 — Seismic hub ( /hazards/seismic ) — LIVE
+  // =================================================================
+
+  'seismic.earthquake-climatology': {
+    id: 'seismic.earthquake-climatology',
+    title: 'Earthquake climatology — live now',
+    section: 'seismic',
+    tab: 'overview',
+    tabLabel: 'Overview',
+    calibration: 'live',
+    sourceLine: 'public.events (ingest-seismic, USGS M2.5+ weekly feed) — kind=\'seismic\', category=\'earthquake\'.',
+    formulas: [
+      { label: 'Earthquake event count', expression: 'count(*) where kind=\'seismic\' and category=\'earthquake\' and occurred_at >= now() - interval \'7 days\'', explanation: 'Every USGS M2.5+ earthquake ingested worldwide in the trailing 7 days. No modeling — a literal count.' },
+    ],
+    observation: 'ingest-seismic pulls USGS\'s own 2.5_week.geojson feed hourly and writes kind=\'seismic\', category=\'earthquake\' (or \'tsunami\' for the rare tsunami-flagged events). This count is that tag, queried straight back — the same generic events_category_rollup pipeline the Tornado hub uses, pointed at a different category.',
+    risk_interpretation: 'A raw count over a rolling window is the simplest honest signal: how much seismic activity is actually happening right now, worldwide. It carries no impact assessment or warning skill on its own — that\'s "Coming next" (USGS PAGER impact estimates) and "On the roadmap" (early warning + foreshock-clustering research), both built on top of this same real data, not instead of it.',
+    financial_interpretation: 'This section alone is enough to show seismic activity trends for underwriting or portfolio-monitoring purposes — it is not enough to estimate dollar impact for a specific event. That needs PAGER or a proper loss model.',
+    business_decision: 'Ship the live climatology now because it is real and already flowing — unlike Tornado, earthquake data is never "out of season." Hold PAGER ingestion and early-warning/foreshock research as clearly-labeled "not yet live" sections rather than fake them.',
+    limitations: [
+      'Global M2.5+ catalog only — smaller/local earthquakes below that magnitude threshold are not captured by the upstream USGS feed this ingester reads.',
+      'A count of catalog events is not an impact or damage estimate — see the "Coming next" section for the real PAGER signal that would add that.',
     ],
   },
 }

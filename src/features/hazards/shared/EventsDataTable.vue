@@ -2,15 +2,20 @@
 import { computed, ref } from 'vue'
 import type { FeedEvent } from '@/types/dataSource'
 
-// Phase 8.1 — raw tabular view, tornado-only for now. Modeled directly on
-// src/features/monitoring/MeasurementsTable.vue's shape (sortable,
+// Phase 8.1 — raw tabular view, originally tornado-only. Modeled directly
+// on src/features/monitoring/MeasurementsTable.vue's shape (sortable,
 // paginated, CSV export, sits under a chart on the same screen) but for
-// FeedEvent[] instead of MeasurementPoint[]. Lives here rather than in
-// src/ui/ until a second hazard needs the same table (tornado-only scope
-// decision — see the plan doc).
+// FeedEvent[] instead of MeasurementPoint[]. Promoted here (Phase 10,
+// when the Seismic hub needed the same table) from
+// src/features/hazards/tornado/ — hazard-specific strings (empty-state
+// copy, CSV filename, row-count caption) are now props instead of
+// hardcoded, so any hazard hub can reuse this unchanged.
 
 const props = defineProps<{
-  events: FeedEvent[]
+  events:            FeedEvent[]
+  hazardLabel:       string   // e.g. 'tornado', 'earthquake' — used in the empty-state message
+  windowDays:        number   // e.g. 45, 7 — used in the row-count caption
+  csvFilenamePrefix: string   // e.g. 'terrawatch-tornado-events'
 }>()
 
 type SortKey = 'time' | 'severity'
@@ -71,7 +76,7 @@ function exportCsv() {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'terrawatch-tornado-events.csv'
+  a.download = `${props.csvFilenamePrefix}.csv`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -83,7 +88,7 @@ function exportCsv() {
     <div class="flex items-center justify-between px-4 py-3 border-b border-white/5 gap-3 flex-wrap">
       <div>
         <h3 class="text-sm font-semibold text-ink-primary">Raw events</h3>
-        <p class="text-xs text-ink-muted mt-0.5">{{ sorted.length }} rows, last 45 days</p>
+        <p class="text-xs text-ink-muted mt-0.5">{{ sorted.length }} rows, last {{ windowDays }} days</p>
       </div>
       <div class="flex items-center gap-2">
         <select
@@ -111,7 +116,7 @@ function exportCsv() {
     </div>
 
     <p v-if="!sorted.length" class="text-ink-muted text-sm px-4 py-8 text-center">
-      No tornado events in this window yet.
+      No {{ hazardLabel }} events in this window yet.
     </p>
 
     <!-- Desktop table -->
