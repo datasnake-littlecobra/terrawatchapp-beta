@@ -37,6 +37,9 @@ const props = defineProps<{
   source?: string
   // Optional caption above the query (e.g. "This is what populates the chart above.").
   caption?: string
+  // Override the trigger text — defaults to "...chart", but this panel
+  // sits under tables and stat cards too, not just charts.
+  label?: string
 }>()
 
 const isOpen = ref(false)
@@ -96,7 +99,7 @@ function copyQuery() {
         <path d="M3 12a3 3 0 0 0 0-6h12a3 3 0 0 1 0 6h-3"/>
         <path d="M21 12a3 3 0 0 0 0 6H9a3 3 0 0 1 0-6h3"/>
       </svg>
-      <span class="font-medium">View the SQL behind this chart</span>
+      <span class="font-medium">{{ label ?? 'View the SQL behind this chart' }}</span>
       <span class="inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded border border-safe/40 text-safe bg-safe/[0.08] font-semibold uppercase tracking-widest">
         <span class="inline-block w-1 h-1 rounded-full bg-safe" aria-hidden="true" />
         reproducible

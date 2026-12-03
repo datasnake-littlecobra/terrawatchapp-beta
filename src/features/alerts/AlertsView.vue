@@ -31,7 +31,10 @@ const SINCE_HOURS = 14 * 24
 
 async function load() {
   if (!canUseEventsDb()) {
-    error.value = 'Alerts feed requires the events database — not configured locally.'
+    // Deliberately not claiming a specific cause (e.g. "not configured
+    // locally") here — that claim doesn't always hold, and an inaccurate
+    // error is worse than a neutral one.
+    error.value = 'Alerts feed isn\'t available right now. Try Refresh above.'
     return
   }
   loading.value = true
@@ -139,8 +142,10 @@ watch(filter, () => { /* recompute is reactive; no refetch needed */ })
     <!-- Error -->
     <p v-if="error" class="text-danger text-sm mb-4">{{ error }}</p>
 
-    <!-- Empty -->
-    <div v-if="!loading && !merged.length" class="text-center py-16">
+    <!-- Empty (only when there's genuinely nothing to show, not when the
+         load itself failed — error and "All clear" used to render at the
+         same time, which read as a contradiction) -->
+    <div v-if="!loading && !error && !merged.length" class="text-center py-16">
       <div class="w-12 h-12 rounded-full bg-safe/15 border border-safe/30 flex items-center justify-center mx-auto mb-3">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" class="w-6 h-6 text-safe">
