@@ -507,4 +507,29 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
       'A count of catalog events is not an impact or damage estimate — see the "Coming next" section for the real PAGER signal that would add that.',
     ],
   },
+
+  // =================================================================
+  // Phase 11 — Flood hub ( /hazards/flood ) — LIVE
+  // =================================================================
+
+  'flood.climatology': {
+    id: 'flood.climatology',
+    title: 'Flood climatology — live now',
+    section: 'flood',
+    tab: 'overview',
+    tabLabel: 'Overview',
+    calibration: 'live',
+    sourceLine: 'public.events (ingest-weather, NWS Alerts API) — kind=\'weather\', category=\'flood\'.',
+    formulas: [
+      { label: 'Flood event count', expression: 'count(*) where kind=\'weather\' and category=\'flood\' and occurred_at >= now() - interval \'45 days\'', explanation: 'Every NWS Flood/Flash Flood Watch/Warning ingested in the trailing 45 days. No modeling — a literal count.' },
+    ],
+    observation: 'ingest-weather pulls NWS\'s active-alerts feed and tags every alert whose event name contains "flood" with category=\'flood\' (see nwsCategory() in supabase/functions/_shared/ingest-common.ts) — the exact same function and tagging logic the Tornado hub uses, just a different category value.',
+    risk_interpretation: 'A raw count over a rolling window is the simplest honest signal: how often has this actually happened here recently. It carries no forecast skill on its own — that\'s "Coming next" (NOAA river-gauge stage forecasts) and "On the roadmap" (live alerts on a real flood-zone map), both built on top of this same real data, not instead of it.',
+    financial_interpretation: 'This section alone is enough to flag "this region sees flood activity" for underwriting or travel-advisory purposes — it is not enough to estimate water depth or damage at a specific address. That needs the gauge forecasts or a proper inundation model.',
+    business_decision: 'Ship the live climatology now because it is real and already flowing — same pipeline as Tornado, just a different alert category, so no separate ingestion risk. Hold AHPS gauge ingestion and the flood-zone map overlay as clearly-labeled "not yet live" sections rather than fake them.',
+    limitations: [
+      'NWS alerts are warnings/watches issued by humans, not a model of actual water depth or inundation extent — this is an alert-activity count, not a hydrological model.',
+      'Depends on the same ingest-weather Edge Function as Tornado — if that pipeline pauses again, this section will show zero rows too, honestly, same as Tornado\'s banner.',
+    ],
+  },
 }

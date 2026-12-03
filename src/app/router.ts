@@ -77,6 +77,9 @@ const routes: RouteRecordRaw[] = [
   // Phase 10 — Seismic hub. Second hazard, same pattern, reusing the
   // generic rollup infra unchanged (no new migration needed).
   { path: '/hazards/seismic', name: 'hazards-seismic', component: () => import('@/features/hazards/seismic/SeismicHubView.vue') },
+  // Phase 11 — Flood hub. Third hazard, same ingest-weather pipeline as
+  // Tornado (just category='flood'), same generic rollup infra.
+  { path: '/hazards/flood', name: 'hazards-flood', component: () => import('@/features/hazards/flood/FloodHubView.vue') },
 
   // Phase 7b — consolidated app-wide API reference (was /insurance/api).
   { path: '/developers', name: 'developers', component: () => import('@/features/developers/ApiReferenceView.vue') },
