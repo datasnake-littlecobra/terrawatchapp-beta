@@ -16,7 +16,7 @@ import { useMeta } from '@/composables/useMeta'
 
 useMeta(() => ({
   title:       'Underwriting Moat — Insurance Intelligence',
-  description: 'Static FEMA NRI vs FEMA NRI + live alert + NDBC modifiers. 38-percentage-point loss ratio gap documented in coastal Florida.',
+  description: 'Static FEMA NRI vs FEMA NRI + a live elevated-event modifier for the same state.',
 }))
 
 const baselineSql = `select
@@ -28,24 +28,12 @@ const baselineSql = `select
 from public.fema_nri
 where county_fips = $1;`
 
-const liveModifierSql = `with active_events as (
-  select count(*) as active_alerts
-  from public.events
-  where category in ('weather', 'seismic')
-    and severity in ('caution', 'danger')
-    and occurred_at >= now() - interval '24 hours'
-    and region ilike '%' || $2 || '%'
-),
-nearby_buoy_anomaly as (
-  select count(*) as anomalous_readings
-  from public.measurements m
-  where m.parameter = 'wave_height_m'
-    and m.observed_at >= now() - interval '24 hours'
-    and m.value > 4.0   -- threshold for "active sea state"
-)
-select
-  (select active_alerts from active_events)         as active_alerts_24h,
-  (select anomalous_readings from nearby_buoy_anomaly) as buoy_anomalies_24h;`
+const liveModifierSql = `select count(*) as active_alerts_24h
+from public.events
+where category in ('weather', 'seismic')
+  and severity in ('caution', 'danger')
+  and occurred_at >= now() - interval '24 hours'
+  and region ilike '%' || $2 || '%';`
 </script>
 
 <template>
@@ -60,17 +48,16 @@ select
         </h1>
         <p class="text-ink-muted text-sm sm:text-base mt-3 max-w-3xl leading-relaxed">
           FEMA's National Risk Index assigns Miami-Dade county a
-          risk score that doesn't move during the year. DataSnake
-          adds a live modifier: an active NHC hurricane warning
-          combined with anomalous wave-height readings at nearby
-          NDBC buoys raises the effective score for the duration
-          of the event. When conditions normalize, the score
-          returns to baseline.
+          risk score that doesn't move during the year. The live
+          modifier below counts real elevated weather/seismic alerts
+          in the same state over the last 24 hours — a hurricane
+          warning or active quake swarm raises the effective picture
+          for the duration of the event. When conditions normalize,
+          the count returns to zero.
         </p>
         <p class="text-ink-muted text-sm sm:text-base mt-2 max-w-3xl leading-relaxed">
-          Across a documented 500-property coastal Florida portfolio
-          replay, this dynamic pricing produces a 38-percentage-point
-          loss ratio improvement (124% → 86%) over a 3-year window.
+          No backtested loss-ratio study exists yet for this modifier
+          — that's a real next step, not a claim we're making today.
         </p>
       </header>
 
@@ -94,16 +81,23 @@ select
       <Card padded>
         <h3 class="text-base font-semibold text-ink-primary mb-2">Live modifier — what we add</h3>
         <p class="text-ink-muted text-sm mb-3 leading-relaxed">
-          Count active alerts in the matching state + count anomalous
-          NDBC buoy readings nearby. Both signals are already in our
-          DB from the existing hourly ingesters. The combination is
-          the modifier.
+          Count active caution/danger-severity weather or seismic
+          alerts in the matching state over the last 24 hours. This
+          signal is already in our DB from the existing hourly
+          ingesters.
+        </p>
+        <p class="text-ink-muted/70 text-xs mb-3 leading-relaxed">
+          An earlier version of this query also counted NDBC buoy
+          wave-height anomalies — that ingester is currently paused
+          (see the Tornado hub's pipeline banner), so it's left out
+          here rather than shown as a live signal that's actually
+          always zero.
         </p>
         <SqlInterpretationPanel
           :query="liveModifierSql"
           :params="['12086', 'Florida']"
-          source="public.events (ingest-* Phase 9.0.1) + public.measurements (ingest-ndbc Phase 9.6). Both hourly cron."
-          caption="$1 = county fips (passed for context), $2 = state name. Run during a Florida hurricane warning and you'll see non-zero counts; run on a calm day and you'll see zeros."
+          source="public.events (ingest-* hourly cron)."
+          caption="$1 = county fips (passed for context), $2 = state name. Run during a Florida hurricane warning and you'll see a non-zero count; run on a calm day and you'll see zero."
         />
       </Card>
 

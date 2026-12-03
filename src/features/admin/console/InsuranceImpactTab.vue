@@ -54,38 +54,6 @@ const sections: ImpactSection[] = [
       'curl -X POST -H "Authorization: Bearer tw_…" -d \'{"address":"Galveston, TX"}\' → {"risk_score": 71, "premium_multiplier": 2.40, …}',
   },
   {
-    to:    '/insurance/parametric',
-    title: 'Parametric Trigger Monitor',
-    hero:  'Contracts that auto-pay when a sensor reading crosses a contractual threshold.',
-    inputs: [
-      'public.measurements (the sensor stream — currently mocked, Phase 9.15 wires real triggers)',
-      'Per-contract threshold rows (today: mock array; Phase 9.15: parametric_contracts table)',
-      'measurements_anomalies RPC (rolling z-score)',
-    ],
-    derivation:
-      'State machine: CLEAR → MONITORING → WARNING → TRIGGERED based on (current_reading / threshold) ratio. WARNING at ≥0.90, TRIGGERED at ≥1.00. Phase 9.15 fires a signed webhook on TRIGGERED + writes an audit ledger row.',
-    decision:
-      'When TRIGGERED fires, claims-ops gets a webhook + the payout amount queues for wire transfer. Audit trail (sensor_id + reading + threshold + signature) is reinsurance-recovery-ready.',
-    example:
-      'Contract PC-024: surge_height at ds:sub:ocean:002 ≥ 5.0 m. Current reading 5.18 m → TRIGGERED → $250k payout authorized.',
-  },
-  {
-    to:    '/insurance/ep-curves',
-    title: 'EP Curves (capital release)',
-    hero:  'Baseline vs sensor-informed exceedance-probability curves; the gap is the released catastrophe capital.',
-    inputs: [
-      'Industry baseline cat model (RMS/AIR-style, parameterized in src/data/insurance-mock.ts)',
-      'Sensor-informed adjustment from the proprietary measurements anomaly density',
-      'Per-peril modeled loss tables (flood / seismic / wind / surge)',
-    ],
-    derivation:
-      'For each return period, sensor-informed loss = baseline × (1 - tightening_factor(RP)). Tightening is larger at high RPs because local sensor data adds the most information in the tail.',
-    decision:
-      'CFO + CRO release N% of catastrophe capital based on the tightening at 1-in-100yr. A typical book sees $0.5B-$2B per peril at portfolio scale.',
-    example:
-      'At 1-in-100yr: baseline $4.2B, sensor-informed $3.3B. $0.9B capital released — redeployable as growth budget.',
-  },
-  {
     to:    '/insurance/portfolio',
     title: 'Portfolio Risk Aggregation',
     hero:  'An insurer\'s book of policies, rolled up by region × peril, with concentration alerts and underpricing gap.',
@@ -148,11 +116,10 @@ const sections: ImpactSection[] = [
 
     <p class="text-ink-muted/60 text-xs max-w-3xl">
       <strong class="text-ink-muted">The throughline:</strong>
-      sensor reading → rolling z-score crosses a threshold → contract
-      fires OR risk_score moves OR EP curve tightens OR portfolio
-      heatmap reflows. Five different end-states, one upstream input.
-      Every dollar of decision-quality improvement DataSnake produces
-      originates as a sensor row that landed in the Streams tab.
+      FEMA NRI baseline + live events feed → risk_score moves OR
+      portfolio heatmap reflows. Every number on these public pages
+      traces back to a query against public.fema_nri, public.events,
+      or public.policies — no step in between is synthetic.
     </p>
   </div>
 </template>
