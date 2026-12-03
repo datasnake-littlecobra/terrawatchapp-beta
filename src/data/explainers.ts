@@ -484,13 +484,13 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
   },
 
   // =================================================================
-  // Phase 10 — Seismic hub ( /hazards/seismic ) — LIVE
+  // Phase 10 — Earthquake hub ( /hazards/earthquake ) — LIVE
   // =================================================================
 
-  'seismic.earthquake-climatology': {
-    id: 'seismic.earthquake-climatology',
+  'earthquake.climatology': {
+    id: 'earthquake.climatology',
     title: 'Earthquake climatology — live now',
-    section: 'seismic',
+    section: 'earthquake',
     tab: 'overview',
     tabLabel: 'Overview',
     calibration: 'live',

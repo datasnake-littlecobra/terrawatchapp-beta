@@ -1,5 +1,7 @@
 <script setup lang="ts">
-// TerraWatch — Phase 10: Seismic hub, second hazard vertical. Same
+// TerraWatch — Phase 10 (renamed Phase 10.1, "Seismic" overclaimed scope
+// vs. the real category='earthquake' tracked here): Earthquake hub,
+// second hazard vertical. Same
 // table → rollup → chart → SQL-transparency pattern as the Tornado
 // hub, reusing the generic events_category_rollup infrastructure
 // (migration 0054) unchanged — no new migration needed, since that
@@ -28,7 +30,7 @@ import type { FeedEvent } from '@/types/dataSource'
 import type { MeasurementPoint } from '@/types/measurement'
 
 useMeta(() => ({
-  title: 'Seismic — Hazards',
+  title: 'Earthquake — Hazards',
   description: 'Real earthquake climatology from the USGS catalog, built with the same honesty-first pattern as the rest of TerraWatch.',
 }))
 
@@ -80,7 +82,7 @@ const askContext = computed(() => ({
 <template>
   <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
     <header>
-      <p class="text-ink-muted text-xs tracking-widest uppercase">Hazards · Seismic</p>
+      <p class="text-ink-muted text-xs tracking-widest uppercase">Hazards · Earthquake</p>
       <h1 class="text-2xl sm:text-3xl font-semibold text-ink-primary mt-1">
         Earthquake risk, built honestly in stages
       </h1>
@@ -127,7 +129,7 @@ const askContext = computed(() => ({
         source="public.events_category_rollup — a permanent monthly rollup refreshed daily from public.events, never pruned (see events_rollup_refresh())."
         caption="The literal query behind the chart above."
       />
-      <MetricInfoPanel id="seismic.earthquake-climatology" />
+      <MetricInfoPanel id="earthquake.climatology" />
 
       <!-- Raw events table -->
       <div class="mt-6">
