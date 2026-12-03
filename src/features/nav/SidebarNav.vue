@@ -52,6 +52,7 @@ const sections = computed<NavSection[]>(() => {
       items: [
         { to: '/hazards/tornado', icon: 'tornado', label: 'Tornado' },
         { to: '/hazards/seismic', icon: 'seismic', label: 'Seismic' },
+        { to: '/hazards/flood',   icon: 'flood',   label: 'Flood' },
       ],
     },
     {
@@ -188,6 +189,9 @@ const sections = computed<NavSection[]>(() => {
                 </template>
                 <template v-else-if="item.icon === 'seismic'">
                   <path d="M2 12h3l2-7 4 14 2-7 2 4 5 0h4"/>
+                </template>
+                <template v-else-if="item.icon === 'flood'">
+                  <path d="M3 14c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M5 9l2-5 4 4 3-3 5 5"/>
                 </template>
                 <template v-else-if="item.icon === 'code'">
                   <path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>
