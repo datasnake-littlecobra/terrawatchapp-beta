@@ -17,7 +17,14 @@ import {
 // NWS rejects User-Agents that don't start with a product token (RFC 7231).
 // Earlier we sent only the parenthesized contact info and got 400 Bad Request
 // on every request. The product token before the comment is what NWS keys on.
-const NWS_ALERTS_FEED = 'https://api.weather.gov/alerts/active?status=actual&limit=200'
+//
+// `limit` is NOT a recognized query param on this endpoint (confirmed via
+// direct curl replication: NWS returns 400 with
+// {"parameterErrors":[{"parameter":"query.limit","message":"Query parameter
+// \"limit\" is not recognized"}]} on every request) — this was the actual
+// root cause of this ingester being down. capRows() below already caps
+// client-side, so dropping the param here is a pure fix, not a regression.
+const NWS_ALERTS_FEED = 'https://api.weather.gov/alerts/active?status=actual'
 const NWS_HEADERS: Record<string, string> = {
   'user-agent': 'terrawatch/1.0 (https://terrawatchapp.com, ops@terrawatchapp.com)',
   accept: 'application/geo+json',

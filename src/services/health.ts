@@ -71,3 +71,66 @@ export async function fetchHealthTrend(sinceHours = 168): Promise<HealthTrendPoi
     cnt:    Number(r.cnt ?? 0),
   }))
 }
+
+export interface StorageSummaryRow {
+  tableName: string
+  rowCount:  number
+  totalSize: string
+}
+
+interface StorageRow {
+  table_name: string
+  row_count:  number | string
+  total_size: string
+}
+
+// Table-level disk size + row counts for the tables active ingestion
+// writes to — direct answer to "is the DB growing again."
+export async function fetchStorageSummary(): Promise<StorageSummaryRow[]> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('storage_summary')
+  if (error) throw error
+  return ((data as StorageRow[] | null) ?? []).map((r) => ({
+    tableName: r.table_name,
+    rowCount:  Number(r.row_count ?? 0),
+    totalSize: r.total_size,
+  }))
+}
+
+export interface CategoryVolumeRow {
+  kind:             string
+  category:         string
+  totalRows:        number
+  rows24h:          number
+  rows7d:           number
+  oldestOccurredAt: Date | null
+  newestOccurredAt: Date | null
+}
+
+interface CategoryVolumeRpcRow {
+  kind:               string
+  category:           string
+  total_rows:         number | string
+  rows_24h:           number | string
+  rows_7d:            number | string
+  oldest_occurred_at: string | null
+  newest_occurred_at: string | null
+}
+
+// Per-category row counts + freshness for public.events — answers "do we
+// have enough data in this category to show on the Tornado hub, the
+// Global Events Map, etc."
+export async function fetchCategoryVolume(): Promise<CategoryVolumeRow[]> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('events_category_volume')
+  if (error) throw error
+  return ((data as CategoryVolumeRpcRow[] | null) ?? []).map((r) => ({
+    kind:             r.kind,
+    category:         r.category,
+    totalRows:        Number(r.total_rows ?? 0),
+    rows24h:          Number(r.rows_24h ?? 0),
+    rows7d:           Number(r.rows_7d ?? 0),
+    oldestOccurredAt: r.oldest_occurred_at ? new Date(r.oldest_occurred_at) : null,
+    newestOccurredAt: r.newest_occurred_at ? new Date(r.newest_occurred_at) : null,
+  }))
+}
