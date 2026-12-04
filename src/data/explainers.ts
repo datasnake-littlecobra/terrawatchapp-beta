@@ -478,7 +478,7 @@ export const EXPLAINERS: Record<string, MetricExplainer> = {
     financial_interpretation: 'This section alone is enough to flag "this region sees tornado activity" for underwriting or travel-advisory purposes — it is not enough to price a specific trip or policy day-by-day. That needs the SPC outlook or nowcasting work further down the page.',
     business_decision: 'Ship the live climatology now because it is real and buildable today. Hold SPC outlook ingestion and ML nowcasting as clearly-labeled "not yet live" sections rather than fake them.',
     limitations: [
-      'Depends on the ingest-weather Edge Function actually running — it is currently paused/broken (tracked separately) and may show zero rows until that\'s fixed.',
+      'Tornado alerts are strongly seasonal (US activity peaks in spring/early summer), so long stretches of zero are real, not a data gap. Daily counting began Dec 4, 2026 (migration 0057); earlier history isn\'t available.',
       'NWS alerts are warnings/watches issued by humans, not a model of actual tornado touchdown locations — this is an alert-activity count, not a damage or occurrence model.',
     ],
   },

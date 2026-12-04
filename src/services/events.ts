@@ -136,6 +136,7 @@ export interface CategoryRollupPoint {
   dangerCount:  number
   cautionCount: number
   safeCount:    number
+  source:       string   // 'live' | 'usgs-catalog'
 }
 
 interface CategoryRollupRow {
@@ -144,16 +145,19 @@ interface CategoryRollupRow {
   danger_count:  number
   caution_count: number
   safe_count:    number
+  source:        string | null
 }
 
 export async function fetchCategoryRollupHistory(
   category: string,
   months = 12,
+  kind?: string,
 ): Promise<CategoryRollupPoint[]> {
   if (!supabase) throw new Error('Supabase not configured')
   const { data, error } = await supabase.rpc('events_category_rollup_history', {
     category_filter: category,
     months,
+    kind_filter: kind ?? null,
   })
   if (error) throw new Error(error.message)
   return ((data ?? []) as CategoryRollupRow[])
@@ -163,6 +167,103 @@ export async function fetchCategoryRollupHistory(
       dangerCount:  Number(r.danger_count ?? 0),
       cautionCount: Number(r.caution_count ?? 0),
       safeCount:    Number(r.safe_count ?? 0),
+      source:       r.source ?? 'live',
     }))
     .sort((a, b) => a.month.getTime() - b.month.getTime())
+}
+
+// Phase 12b — hub dashboard RPCs (migration 0057). Counts come from the
+// count-once rollups, so they're exact and never capped at 500 rows.
+export interface HazardKpis {
+  todayCount:      number
+  count7d:         number
+  danger7d:        number
+  count30d:        number
+  baselineDays:    number
+  firstCountedDay: Date | null
+  activeNow:       number
+  largest7d:       { magnitude: number; title: string; place: string | null; occurredAt: Date } | null
+  generatedAt:     Date
+}
+
+export async function fetchHazardKpis(kind: string, category: string): Promise<HazardKpis> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('hazard_kpis', { p_kind: kind, p_category: category })
+  if (error) throw new Error(error.message)
+  const d = (data ?? {}) as {
+    today_count?: number; count_7d?: number; danger_7d?: number; count_30d?: number
+    baseline_days?: number; first_counted_day?: string | null; active_now?: number
+    generated_at?: string
+    largest_7d?: { magnitude: number; title: string | null; place: string | null; occurred_at: string } | null
+  }
+  const l = d.largest_7d ?? null
+  return {
+    todayCount:      Number(d.today_count ?? 0),
+    count7d:         Number(d.count_7d ?? 0),
+    danger7d:        Number(d.danger_7d ?? 0),
+    count30d:        Number(d.count_30d ?? 0),
+    baselineDays:    Number(d.baseline_days ?? 0),
+    firstCountedDay: d.first_counted_day ? new Date(`${d.first_counted_day}T00:00:00Z`) : null,
+    activeNow:       Number(d.active_now ?? 0),
+    largest7d:       l ? {
+      magnitude:  Number(l.magnitude),
+      title:      String(l.title ?? ''),
+      place:      l.place ?? null,
+      occurredAt: new Date(l.occurred_at),
+    } : null,
+    generatedAt:     d.generated_at ? new Date(d.generated_at) : new Date(),
+  }
+}
+
+export interface DailyCountPoint {
+  day:         Date
+  totalCount:  number
+  dangerCount: number
+}
+
+export async function fetchHazardDailyCounts(
+  kind: string,
+  category: string,
+  days = 30,
+): Promise<{ points: DailyCountPoint[]; firstCountedDay: Date | null }> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('hazard_daily_counts', {
+    p_kind: kind, p_category: category, p_days: days,
+  })
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as Array<{ day: string; total_count: number; danger_count: number; first_counted_day: string | null }>
+  const first = rows[0]?.first_counted_day
+  return {
+    points: rows.map((r) => ({
+      day:         new Date(`${r.day}T00:00:00Z`),
+      totalCount:  Number(r.total_count ?? 0),
+      dangerCount: Number(r.danger_count ?? 0),
+    })),
+    firstCountedDay: first ? new Date(`${first}T00:00:00Z`) : null,
+  }
+}
+
+export interface MagnitudeBin { binStart: number; binEnd: number; count: number }
+
+export async function fetchMagnitudeHistogram(days = 7): Promise<MagnitudeBin[]> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('hazard_magnitude_histogram', { p_days: days })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as Array<{ bin_start: number; bin_end: number; count: number }>).map((r) => ({
+    binStart: Number(r.bin_start), binEnd: Number(r.bin_end), count: Number(r.count),
+  }))
+}
+
+export interface TopRegion { region: string; count: number; dangerCount: number; maxMagnitude: number | null }
+
+export async function fetchTopRegions(kind: string, category: string, days = 7, n = 8): Promise<TopRegion[]> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('hazard_top_regions', {
+    p_kind: kind, p_category: category, p_days: days, p_n: n,
+  })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as Array<{ region: string; count: number; danger_count: number; max_magnitude: number | null }>).map((r) => ({
+    region: r.region, count: Number(r.count), dangerCount: Number(r.danger_count),
+    maxMagnitude: r.max_magnitude == null ? null : Number(r.max_magnitude),
+  }))
 }

@@ -16,6 +16,7 @@ const props = defineProps<{
   hazardLabel:       string   // e.g. 'tornado', 'earthquake' — used in the empty-state message
   windowDays:        number   // e.g. 45, 7 — used in the row-count caption
   csvFilenamePrefix: string   // e.g. 'terrawatch-tornado-events'
+  totalCount?:       number | undefined  // true count for the window, when rows are capped
 }>()
 
 type SortKey = 'time' | 'severity'
@@ -88,7 +89,12 @@ function exportCsv() {
     <div class="flex items-center justify-between px-4 py-3 border-b border-white/5 gap-3 flex-wrap">
       <div>
         <h3 class="text-sm font-semibold text-ink-primary">Raw events</h3>
-        <p class="text-xs text-ink-muted mt-0.5">{{ sorted.length }} rows, last {{ windowDays }} days</p>
+        <p class="text-xs text-ink-muted mt-0.5">
+          <template v-if="totalCount && totalCount > events.length">
+            Showing the {{ sorted.length.toLocaleString() }} most severe/recent of {{ totalCount.toLocaleString() }}, last {{ windowDays }} days
+          </template>
+          <template v-else>{{ sorted.length.toLocaleString() }} rows, last {{ windowDays }} days</template>
+        </p>
       </div>
       <div class="flex items-center gap-2">
         <select

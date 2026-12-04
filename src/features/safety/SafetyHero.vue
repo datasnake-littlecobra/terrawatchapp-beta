@@ -51,31 +51,42 @@ async function doShare() {
   })
 }
 
-// ── Expand panel + location override (Phase 9.2) ─────────────────────────────
+// ── Expand panel + location picker ───────────────────────────────────────────
+// A picked place goes through the location store (persisted, app-wide), so the
+// score, "events near you" and Save all follow it; the coords watcher above
+// then reloads the score.
 const expanded = ref(false)
+const picking  = ref(false)
 
 const locationQuery    = ref('')
-const geocoding        = ref(false)
 const placeSuggestions = ref<Awaited<ReturnType<typeof searchPlaces>>>([])
-const overrideLabel    = ref<string | null>(null)
 
-watch(locationQuery, async (q) => {
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let searchSeq = 0
+watch(locationQuery, (q) => {
+  if (searchTimer) clearTimeout(searchTimer)
   if (q.trim().length < 2) { placeSuggestions.value = []; return }
-  placeSuggestions.value = await searchPlaces(q, 4)
+  const seq = ++searchSeq
+  searchTimer = setTimeout(async () => {
+    const results = await searchPlaces(q, 5)
+    if (seq === searchSeq) placeSuggestions.value = results
+  }, 250)
 })
 
-async function applyPlace(p: (typeof placeSuggestions.value)[number]) {
-  geocoding.value = true
-  placeSuggestions.value = []
-  locationQuery.value = ''
-  overrideLabel.value = `${p.name}, ${p.country}`
-  await safety.load({ lat: p.lat, lon: p.lon })
-  geocoding.value = false
+function placeLabel(p: (typeof placeSuggestions.value)[number]): string {
+  return [p.name, p.admin1, p.country].filter(Boolean).join(', ')
 }
 
-function resetLocation() {
-  overrideLabel.value = null
-  if (coords.value) void safety.load(coords.value)
+function applyPlace(p: (typeof placeSuggestions.value)[number]) {
+  placeSuggestions.value = []
+  locationQuery.value = ''
+  picking.value = false
+  location.setManual({ lat: p.lat, lon: p.lon }, placeLabel(p))
+}
+
+function useCurrentLocation() {
+  picking.value = false
+  location.clearManual()
 }
 
 const subscorebars = computed(() => {
@@ -92,19 +103,65 @@ const subscorebars = computed(() => {
     }))
 })
 
-const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
+const displayLabel = computed(() => label.value ?? '—')
 </script>
 
 <template>
   <Card padded elevated>
     <div class="flex flex-col items-center text-center gap-4 py-4">
       <!-- Location header -->
-      <p class="text-ink-muted text-xs tracking-widest uppercase flex items-center gap-2">
-        {{ en.safety.title }} · {{ displayLabel }}
-        <button v-if="overrideLabel" class="text-accent text-[10px] underline" @click="resetLocation">
-          reset
-        </button>
-      </p>
+      <div class="w-full flex flex-col items-center gap-2">
+        <p class="text-ink-muted text-xs tracking-widest uppercase">
+          {{ en.safety.title }} · {{ displayLabel }}
+        </p>
+        <div v-if="coords" class="flex items-center gap-3 text-xs">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-accent hover:underline"
+            :aria-expanded="picking"
+            @click="picking = !picking"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            Change location
+          </button>
+          <button
+            v-if="status === 'manual'"
+            type="button"
+            class="text-ink-muted hover:text-ink-primary hover:underline"
+            @click="useCurrentLocation"
+          >
+            Use my current location
+          </button>
+        </div>
+        <div v-if="picking" class="relative w-full max-w-sm">
+          <input
+            v-model="locationQuery"
+            type="text"
+            autofocus
+            :placeholder="en.safety.searchPlaceholder"
+            aria-label="Search for a place"
+            class="w-full h-9 px-3 rounded-lg bg-surface-2 border border-white/10 text-sm
+                   text-ink-primary placeholder:text-ink-muted
+                   focus:outline-none focus:border-accent/50 transition-colors"
+          />
+          <ul v-if="placeSuggestions.length"
+              class="mt-1 absolute inset-x-0 bg-surface-2 border border-white/10 rounded-lg overflow-hidden z-20 text-left">
+            <li
+              v-for="p in placeSuggestions"
+              :key="`${p.lat},${p.lon}`"
+              class="px-3 py-2 text-sm text-ink-primary hover:bg-white/5 cursor-pointer flex justify-between"
+              @click="applyPlace(p)"
+            >
+              <span>{{ p.name }}<span v-if="p.admin1" class="text-ink-muted">, {{ p.admin1 }}</span></span>
+              <span class="text-ink-muted text-xs ml-2 shrink-0">{{ p.country }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
 
       <template v-if="status === 'locating' || (loading && !score)">
         <div class="h-[220px] flex items-center justify-center text-ink-muted">
@@ -140,7 +197,6 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
               </li>
             </ul>
           </div>
-          <p v-if="geocoding" class="text-ink-muted text-xs">Loading…</p>
         </div>
       </template>
 
@@ -155,11 +211,11 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <SaveLocationButton
-              v-if="coords && label && !overrideLabel"
+              v-if="coords && label"
               :lat="coords.lat"
               :lon="coords.lon"
               :label="label"
-              kind="home"
+              :kind="status === 'manual' ? 'custom' : 'home'"
             />
             <Button variant="ghost" size="sm" @click="expanded = !expanded">
               Why?
@@ -181,34 +237,6 @@ const displayLabel = computed(() => overrideLabel.value ?? label.value ?? '—')
           <Button variant="ghost" size="sm" @click="doShare">
             <span aria-hidden="true" class="mr-1.5">↗</span>{{ en.safety.shareCta }}
           </Button>
-
-          <!-- Location search override -->
-          <div>
-            <p class="text-ink-muted text-[10px] uppercase tracking-widest mb-2">Check another location</p>
-            <div class="relative">
-              <input
-                v-model="locationQuery"
-                type="text"
-                :placeholder="en.safety.searchPlaceholder"
-                class="w-full h-9 px-3 rounded-lg bg-surface-2 border border-white/10 text-sm
-                       text-ink-primary placeholder:text-ink-muted
-                       focus:outline-none focus:border-accent/50 transition-colors"
-              />
-            </div>
-            <ul v-if="placeSuggestions.length"
-                class="mt-1 bg-surface-2 border border-white/10 rounded-lg overflow-hidden z-10 relative">
-              <li
-                v-for="p in placeSuggestions"
-                :key="`${p.lat},${p.lon}`"
-                class="px-3 py-2 text-sm text-ink-primary hover:bg-white/5 cursor-pointer flex justify-between"
-                @click="applyPlace(p)"
-              >
-                <span>{{ p.name }}<span v-if="p.admin1" class="text-ink-muted">, {{ p.admin1 }}</span></span>
-                <span class="text-ink-muted text-xs ml-2 shrink-0">{{ p.country }}</span>
-              </li>
-            </ul>
-            <p v-if="geocoding" class="text-ink-muted text-xs mt-1">Loading…</p>
-          </div>
 
           <!-- Sub-score bars -->
           <div class="space-y-3">
