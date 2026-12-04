@@ -21,7 +21,7 @@
 // homepage synthetic-scroll ticker) can anchor a "this is real, live
 // data" claim on the same composable.
 
-import { ref, type Ref } from 'vue'
+import { ref, watch, type Ref, type WatchSource } from 'vue'
 
 export interface UseLiveAnchorQueryOptions {
   /**
@@ -31,6 +31,8 @@ export interface UseLiveAnchorQueryOptions {
    * and call `refetch()` itself.
    */
   immediate?: boolean
+  /** Refetch whenever this source changes (e.g. a range picker). */
+  watchSource?: WatchSource<unknown>
 }
 
 export interface UseLiveAnchorQueryResult<T> {
@@ -60,18 +62,29 @@ export function useLiveAnchorQuery<T>(
   const error     = ref<Error | null>(null)
   const fetchedAt = ref<Date | null>(null)
 
+  // Only the latest call may write state, so a slow earlier response
+  // can't overwrite a newer one when inputs change quickly.
+  let seq = 0
+
   async function refetch(): Promise<void> {
+    const mine = ++seq
     loading.value = true
     error.value = null
     try {
       const result = await fetcher()
+      if (mine !== seq) return
       data.value = result
       fetchedAt.value = new Date()
     } catch (e) {
+      if (mine !== seq) return
       error.value = e instanceof Error ? e : new Error(String(e))
     } finally {
-      loading.value = false
+      if (mine === seq) loading.value = false
     }
+  }
+
+  if (options.watchSource) {
+    watch(options.watchSource, () => { void refetch() }, { deep: true })
   }
 
   if (options.immediate !== false) {

@@ -70,20 +70,21 @@ const routes: RouteRecordRaw[] = [
   { path: '/insurance/claims',     redirect: '/insurance' },
   { path: '/insurance/pipeline',   redirect: '/insurance' },
 
-  // Phase 4 — Tornado hub. Built in stages: "Live now" (live NWS alert
-  // climatology) is real now; "Coming next"/"On the roadmap" render as
-  // honest "not yet live" placeholders rather than faked data.
-  { path: '/hazards/tornado', name: 'hazards-tornado', component: () => import('@/features/hazards/tornado/TornadoHubView.vue') },
-  // Phase 10 — Earthquake hub (originally labeled "Seismic" — renamed in
-  // Phase 10.1 since only category='earthquake' is tracked here, not the
-  // broader kind='seismic' volcano/tsunami scope). Second hazard, same
-  // pattern, reusing the generic rollup infra unchanged (no new
-  // migration needed).
-  { path: '/hazards/earthquake', name: 'hazards-earthquake', component: () => import('@/features/hazards/earthquake/EarthquakeHubView.vue') },
+  // Phase 12c — Hazard Hubs: one config-driven, tabbed layout for every
+  // hazard (see src/features/hazards/config.ts). Overview is the hub's
+  // root path so existing links (/hazards/earthquake etc.) still work.
+  // "Seismic" was renamed to Earthquake in Phase 10.1 — old links redirect.
   { path: '/hazards/seismic', redirect: '/hazards/earthquake' },
-  // Phase 11 — Flood hub. Third hazard, same ingest-weather pipeline as
-  // Tornado (just category='flood'), same generic rollup infra.
-  { path: '/hazards/flood', name: 'hazards-flood', component: () => import('@/features/hazards/flood/FloodHubView.vue') },
+  { path: '/hazards/seismic/:rest(.*)', redirect: (to) => `/hazards/earthquake/${String(to.params.rest)}` },
+  {
+    path: '/hazards/:hazard(earthquake|flood|tornado)',
+    component: () => import('@/features/hazards/HazardHubRoute.vue'),
+    children: [
+      { path: '',        name: 'hazard-overview', component: () => import('@/features/hazards/tabs/OverviewTab.vue') },
+      { path: 'metrics', name: 'hazard-metrics',  component: () => import('@/features/hazards/tabs/MetricsTab.vue') },
+      { path: 'data',    name: 'hazard-data',     component: () => import('@/features/hazards/tabs/DataTab.vue') },
+    ],
+  },
 
   // Phase 7b — consolidated app-wide API reference (was /insurance/api).
   { path: '/developers', name: 'developers', component: () => import('@/features/developers/ApiReferenceView.vue') },

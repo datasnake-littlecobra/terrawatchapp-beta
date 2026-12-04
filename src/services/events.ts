@@ -267,3 +267,74 @@ export async function fetchTopRegions(kind: string, category: string, days = 7, 
     maxMagnitude: r.max_magnitude == null ? null : Number(r.max_magnitude),
   }))
 }
+
+// Phase 12c — paged, filterable rows for a hazard hub's Data tab
+// (migration 0058). Unlike events_recent there's no 500-row cap: the
+// grid pages through every stored row in the window with an exact total.
+export interface HazardEventRow {
+  id:            string
+  title:         string
+  severity:      'danger' | 'caution' | 'safe'
+  magnitude:     number | null
+  depthKm:       number | null
+  locationLabel: string | null
+  occurredAt:    Date
+  expiresAt:     Date | null
+  source:        string
+  lat:           number | null
+  lon:           number | null
+}
+
+export interface HazardEventsQuery {
+  kind:          string
+  category:      string
+  days:          number
+  minMagnitude?: number | null
+  severity?:     'danger' | 'caution' | 'safe' | null
+  search?:       string | null
+  sort?:         'time' | 'magnitude'
+  limit:         number
+  offset:        number
+}
+
+interface HazardEventRowRaw {
+  id: string; title: string; severity: string
+  magnitude: number | string | null; depth_km: number | string | null
+  location_label: string | null; occurred_at: string; expires_at: string | null
+  source: string; lat: number | null; lon: number | null; total_count: number | string
+}
+
+const numOrNull = (v: number | string | null): number | null => (v == null ? null : Number(v))
+
+export async function fetchHazardEventsPage(q: HazardEventsQuery): Promise<{ rows: HazardEventRow[]; total: number }> {
+  if (!supabase) throw new Error('Supabase not configured')
+  const { data, error } = await supabase.rpc('hazard_events_page', {
+    p_kind: q.kind,
+    p_category: q.category,
+    p_days: q.days,
+    p_min_magnitude: q.minMagnitude ?? null,
+    p_severity: q.severity ?? null,
+    p_search: q.search?.trim() ? q.search.trim() : null,
+    p_sort: q.sort ?? 'time',
+    p_limit: q.limit,
+    p_offset: q.offset,
+  })
+  if (error) throw new Error(error.message)
+  const raw = (data ?? []) as HazardEventRowRaw[]
+  return {
+    total: raw.length ? Number(raw[0]!.total_count) : 0,
+    rows: raw.map((r) => ({
+      id:            r.id,
+      title:         r.title,
+      severity:      (r.severity as HazardEventRow['severity']) ?? 'safe',
+      magnitude:     numOrNull(r.magnitude),
+      depthKm:       numOrNull(r.depth_km),
+      locationLabel: r.location_label,
+      occurredAt:    new Date(r.occurred_at),
+      expiresAt:     r.expires_at ? new Date(r.expires_at) : null,
+      source:        r.source,
+      lat:           r.lat,
+      lon:           r.lon,
+    })),
+  }
+}
