@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import maplibregl from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
+import HazardMap, { type MapPoint } from '@/features/shared/map/HazardMap.vue'
 import EventsFilters, { type FiltersState } from './EventsFilters.vue'
 import EventDetailModal from './EventDetailModal.vue'
 import { fetchAllEvents, canUseEventsDb } from '@/services/events'
@@ -15,9 +14,6 @@ const router   = useRouter()
 const location = useLocationStore()
 const { coords } = storeToRefs(location)
 
-const mapEl    = ref<HTMLDivElement | null>(null)
-const map      = shallowRef<maplibregl.Map | null>(null)
-const markers  = shallowRef<maplibregl.Marker[]>([])
 const allEvents = ref<FeedEvent[]>([])
 const loading   = ref(false)
 const selected  = ref<FeedEvent | null>(null)
@@ -47,69 +43,17 @@ const severityCounts = computed(() => {
   return c
 })
 
-const severityColor: Record<string, string> = {
-  danger:  '#FF6B6B',
-  caution: '#F5B74A',
-  safe:    '#3DDC97',
-}
+const points = computed<MapPoint[]>(() =>
+  filtered.value
+    .filter((e) => e.location)
+    .map((e) => ({ id: e.id, lat: e.location!.lat, lon: e.location!.lon, severity: e.severity, label: e.title })),
+)
 
-function clearMarkers() {
-  markers.value.forEach((m) => m.remove())
-  markers.value = []
-}
-
-function drawMarkers() {
-  if (!map.value) return
-  clearMarkers()
-  for (const ev of filtered.value) {
-    if (!ev.location) continue
-    // Outer hit-area is 44x44 (comfortable mobile tap target) with the
-    // 12px visible dot centered inside it — the dot alone was too small
-    // to reliably tap on a phone.
-    const el = Object.assign(document.createElement('div'), { className: '' })
-    el.style.cssText = [
-      `width:44px;height:44px;cursor:pointer;`,
-      `display:flex;align-items:center;justify-content:center;`,
-    ].join('')
-    const dot = document.createElement('div')
-    dot.style.cssText = [
-      `width:12px;height:12px;border-radius:9999px;`,
-      `background:${severityColor[ev.severity]};`,
-      `border:2px solid rgba(0,0,0,0.4);`,
-      `box-shadow:0 0 0 2px ${severityColor[ev.severity]}40;`,
-    ].join('')
-    el.appendChild(dot)
-    const m = new maplibregl.Marker({ element: el })
-      .setLngLat([ev.location.lon, ev.location.lat])
-      .addTo(map.value)
-    el.addEventListener('click', () => { selected.value = ev })
-    markers.value = [...markers.value, m]
-  }
-}
-
-watch(filtered, drawMarkers)
-
-function initMap() {
-  if (!mapEl.value || map.value) return
-  const center: [number, number] = coords.value
-    ? [coords.value.lon, coords.value.lat]
-    : [0, 20]
-  map.value = new maplibregl.Map({
-    container: mapEl.value,
-    style: {
-      version: 8,
-      sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap' } },
-      layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-    },
-    center,
-    zoom: coords.value ? 4 : 2,
-  })
-  map.value.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
-  map.value.on('load', drawMarkers)
+function onSelect(id: string) {
+  selected.value = filtered.value.find((e) => e.id === id) ?? null
 }
 
 onMounted(async () => {
-  initMap()
   loading.value = true
   try {
     if (canUseEventsDb()) {
@@ -118,12 +62,6 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
-
-onBeforeUnmount(() => {
-  clearMarkers()
-  map.value?.remove()
-  map.value = null
 })
 </script>
 
@@ -169,7 +107,14 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- map -->
-    <div ref="mapEl" class="flex-1" />
+    <div class="flex-1 min-h-0">
+      <HazardMap
+        :points="points"
+        :center="coords"
+        :zoom="coords ? 4 : 2"
+        @select="onSelect"
+      />
+    </div>
   </div>
 
   <EventDetailModal :event="selected" @close="selected = null" />

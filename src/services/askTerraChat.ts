@@ -10,6 +10,9 @@ export interface AskTerraChatRequest {
   conversationId?: string
   message: string
   location?: { lat: number; lon: number; label?: string }
+  // Dashboard data the user is looking at (≤ 4 KB as JSON). The server
+  // treats it as data only; older deployments simply ignore it.
+  pageContext?: Record<string, unknown>
 }
 
 export interface AskTerraChatResponse {
@@ -45,6 +48,7 @@ export async function askTerraChat(req: AskTerraChatRequest): Promise<AskTerraCh
       conversation_id: req.conversationId,
       message: req.message,
       location: req.location,
+      page_context: req.pageContext,
     }),
   })
 
