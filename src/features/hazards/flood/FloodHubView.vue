@@ -9,18 +9,17 @@
 // rows, with a real December rollup row already showing 30 events
 // (22 danger-severity).
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Card from '@/ui/Card.vue'
 import SqlInterpretationPanel from '@/ui/SqlInterpretationPanel.vue'
 import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import AskTerraEmbed from '@/ui/AskTerraEmbed.vue'
-import TimeSeriesChart from '@/features/monitoring/TimeSeriesChart.vue'
 import EventsDataTable from '../shared/EventsDataTable.vue'
+import HazardLivePanel from '../shared/HazardLivePanel.vue'
 import { useLiveAnchorQuery } from '@/composables/useLiveAnchorQuery'
-import { fetchAllEvents, fetchCategoryRollupHistory, canUseEventsDb } from '@/services/events'
+import { fetchAllEvents, canUseEventsDb, type HazardKpis } from '@/services/events'
 import { useMeta } from '@/composables/useMeta'
 import type { FeedEvent } from '@/types/dataSource'
-import type { MeasurementPoint } from '@/types/measurement'
 
 useMeta(() => ({
   title: 'Flood — Hazards',
@@ -34,29 +33,14 @@ async function loadFloodEvents(): Promise<FeedEvent[]> {
   return fetchAllEvents({ category: 'flood', sinceHours: 24 * RAW_WINDOW_DAYS, maxRows: 500 })
 }
 
-async function loadRollup(): Promise<MeasurementPoint[]> {
-  if (!canUseEventsDb()) return []
-  const rows = await fetchCategoryRollupHistory('flood', 12)
-  return rows.map((r) => ({
-    observedAt: r.month,
-    value: r.totalCount,
-    minValue: r.totalCount,
-    maxValue: r.totalCount,
-    unit: 'events',
-  }))
+const { data: events, loading, refetch } = useLiveAnchorQuery(loadFloodEvents)
+const kpis = ref<HazardKpis | null>(null)
+const livePanel = ref<InstanceType<typeof HazardLivePanel> | null>(null)
+
+function refreshAll() {
+  void refetch()
+  livePanel.value?.refresh()
 }
-
-const { data: events, loading, fetchedAt, refetch } = useLiveAnchorQuery(loadFloodEvents)
-const { data: rollup, loading: rollupLoading } = useLiveAnchorQuery(loadRollup)
-
-const eventCount = computed(() => events.value?.length ?? 0)
-const rollupSeries = computed(() => rollup.value ?? [])
-
-const rollupSql = `select month, total_count, danger_count, caution_count, safe_count
-from public.events_category_rollup
-where category = 'flood'
-order by month desc
-limit 12;`
 
 const rawSql = `select title, severity, occurred_at, region
 from public.events
@@ -65,10 +49,12 @@ where kind = 'weather' and category = 'flood'
 order by occurred_at desc;`
 
 const askContext = computed(() => ({
-  windowDays: RAW_WINDOW_DAYS,
-  floodEventCount: eventCount.value,
-  monthlyRollup: rollupSeries.value.map((p) => ({ month: p.observedAt.toISOString().slice(0, 7), count: p.value })),
   category: 'flood',
+  source: 'NWS flood / flash-flood watches and warnings (alerts issued, not observed floods)',
+  activeAlertsNow: kpis.value?.activeNow ?? null,
+  alertsIssuedLast7Days: kpis.value?.count7d ?? null,
+  countingSince: kpis.value?.firstCountedDay?.toISOString().slice(0, 10) ?? null,
+  storedAlertRows: events.value?.length ?? 0,
 }))
 </script>
 
@@ -99,30 +85,24 @@ const askContext = computed(() => ({
         <button
           type="button"
           class="text-ink-muted text-xs hover:text-ink-primary transition-colors shrink-0"
-          @click="refetch"
+          @click="refreshAll"
         >
           Refresh
         </button>
       </div>
 
-      <div class="mt-4 flex items-baseline gap-3">
-        <span class="text-4xl font-bold text-ink-primary num">{{ loading && !fetchedAt ? '—' : eventCount }}</span>
-        <span class="text-ink-muted text-sm">flood watches/warnings ingested, trailing {{ RAW_WINDOW_DAYS }} days</span>
+      <div class="mt-4">
+        <HazardLivePanel
+          ref="livePanel"
+          kind="weather"
+          category="flood"
+          noun="flood alerts issued"
+          show-active-now
+          :region-window-days="45"
+          region-label="States with stored flood alerts"
+          @kpis="kpis = $event"
+        />
       </div>
-      <p v-if="fetchedAt" class="text-ink-dim text-xs mt-1">
-        Checked at {{ fetchedAt.toLocaleTimeString() }}
-      </p>
-
-      <!-- Monthly rollup chart -->
-      <div class="mt-5">
-        <p class="text-ink-muted text-xs uppercase tracking-widest mb-2">Monthly count, trailing 12 months</p>
-        <TimeSeriesChart :series="rollupSeries" parameter-label="Flood events" unit="events" :loading="rollupLoading" />
-      </div>
-      <SqlInterpretationPanel
-        :query="rollupSql"
-        source="public.events_category_rollup — a permanent monthly rollup refreshed daily from public.events, never pruned (see events_rollup_refresh())."
-        caption="The literal query behind the chart above."
-      />
       <MetricInfoPanel id="flood.climatology" />
 
       <!-- Raw events table -->

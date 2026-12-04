@@ -65,6 +65,8 @@ export const useLocationStore = defineStore('location', {
     },
     clearManual() {
       localStorage.removeItem(STORAGE_KEY)
+      this.coords = null
+      this.label = null
       this.status = 'idle'
       void this.requestGeolocation()
     },

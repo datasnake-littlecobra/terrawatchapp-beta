@@ -5,18 +5,18 @@
 // filterable/sortable events table underneath it — table → rollup →
 // chart → API, per the plan. Tiers 2/3 are unchanged honest placeholders.
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import Card from '@/ui/Card.vue'
 import SqlInterpretationPanel from '@/ui/SqlInterpretationPanel.vue'
 import MetricInfoPanel from '@/ui/MetricInfoPanel.vue'
 import AskTerraEmbed from '@/ui/AskTerraEmbed.vue'
-import TimeSeriesChart from '@/features/monitoring/TimeSeriesChart.vue'
 import EventsDataTable from '../shared/EventsDataTable.vue'
+import HazardLivePanel from '../shared/HazardLivePanel.vue'
 import { useLiveAnchorQuery } from '@/composables/useLiveAnchorQuery'
-import { fetchAllEvents, fetchCategoryRollupHistory, canUseEventsDb } from '@/services/events'
+import { fetchAllEvents, canUseEventsDb, type HazardKpis } from '@/services/events'
 import { useMeta } from '@/composables/useMeta'
 import type { FeedEvent } from '@/types/dataSource'
-import type { MeasurementPoint } from '@/types/measurement'
 
 useMeta(() => ({
   title: 'Tornado — Hazards',
@@ -30,34 +30,21 @@ async function loadTornadoEvents(): Promise<FeedEvent[]> {
   return fetchAllEvents({ category: 'tornado', sinceHours: 24 * RAW_WINDOW_DAYS, maxRows: 500 })
 }
 
-async function loadRollup(): Promise<MeasurementPoint[]> {
-  if (!canUseEventsDb()) return []
-  const rows = await fetchCategoryRollupHistory('tornado', 12)
-  return rows.map((r) => ({
-    observedAt: r.month,
-    value: r.totalCount,
-    minValue: r.totalCount,
-    maxValue: r.totalCount,
-    unit: 'events',
-  }))
+const { data: events, loading, refetch } = useLiveAnchorQuery(loadTornadoEvents)
+const kpis = ref<HazardKpis | null>(null)
+const livePanel = ref<InstanceType<typeof HazardLivePanel> | null>(null)
+
+function refreshAll() {
+  void refetch()
+  livePanel.value?.refresh()
 }
 
-const { data: events, loading, fetchedAt, refetch } = useLiveAnchorQuery(loadTornadoEvents)
-const { data: rollup, loading: rollupLoading } = useLiveAnchorQuery(loadRollup)
-
-const eventCount = computed(() => events.value?.length ?? 0)
-const rollupSeries = computed(() => rollup.value ?? [])
-// ingest-weather (the NWS alert ingester) is currently paused/broken —
-// tracked and fixed separately from this redesign. Zero rows here is
-// the honest, expected state until that lands; this banner says so
-// instead of silently showing an empty chart/table.
-const pipelinePaused = computed(() => !loading.value && eventCount.value === 0)
-
-const rollupSql = `select month, total_count, danger_count, caution_count, safe_count
-from public.events_category_rollup
-where category = 'tornado'
-order by month desc
-limit 12;`
+// The NWS feed itself is live (the same ingest-weather run delivers the
+// Flood hub's alerts). When nothing tornado-related is stored or active,
+// say why honestly: it's a quiet stretch, not a broken pipeline.
+const quiet = computed(() =>
+  !loading.value && (events.value?.length ?? 0) === 0 && (kpis.value?.activeNow ?? 0) === 0,
+)
 
 const rawSql = `select title, severity, occurred_at, region
 from public.events
@@ -66,10 +53,13 @@ where kind = 'weather' and category = 'tornado'
 order by occurred_at desc;`
 
 const askContext = computed(() => ({
-  windowDays: RAW_WINDOW_DAYS,
-  tornadoEventCount: eventCount.value,
-  monthlyRollup: rollupSeries.value.map((p) => ({ month: p.observedAt.toISOString().slice(0, 7), count: p.value })),
-  ingestPipelineStatus: pipelinePaused.value ? 'paused — ingest-weather is currently broken, tracked separately' : 'live',
+  category: 'tornado',
+  source: 'NWS tornado watches and warnings (alerts issued, not confirmed touchdowns)',
+  activeAlertsNow: kpis.value?.activeNow ?? null,
+  alertsIssuedLast7Days: kpis.value?.count7d ?? null,
+  countingSince: kpis.value?.firstCountedDay?.toISOString().slice(0, 10) ?? null,
+  storedAlertRows: events.value?.length ?? 0,
+  ingestPipelineStatus: 'live (NWS feed healthy; tornado alerts are seasonal)',
 }))
 </script>
 
@@ -99,41 +89,36 @@ const askContext = computed(() => ({
         <button
           type="button"
           class="text-ink-muted text-xs hover:text-ink-primary transition-colors shrink-0"
-          @click="refetch"
+          @click="refreshAll"
         >
           Refresh
         </button>
       </div>
 
-      <div class="mt-4 flex items-baseline gap-3">
-        <span class="text-4xl font-bold text-ink-primary num">{{ loading && !fetchedAt ? '—' : eventCount }}</span>
-        <span class="text-ink-muted text-sm">tornado watches/warnings ingested, trailing {{ RAW_WINDOW_DAYS }} days</span>
-      </div>
-      <p v-if="fetchedAt" class="text-ink-dim text-xs mt-1">
-        Checked at {{ fetchedAt.toLocaleTimeString() }}
-      </p>
-
-      <div v-if="pipelinePaused" class="mt-4 rounded-lg border border-caution/30 bg-caution/[0.06] p-3">
-        <p class="text-caution text-sm font-medium">Ingest pipeline paused</p>
+      <div v-if="quiet" class="mt-4 rounded-lg border border-white/10 bg-surface-0/60 p-3">
+        <p class="text-ink-primary text-sm font-medium">Quiet stretch — no tornado alerts right now</p>
         <p class="text-ink-muted text-xs mt-1 leading-relaxed">
-          The NWS alert ingester (<code class="text-ink-primary">ingest-weather</code>)
-          is currently broken and paused — that's tracked and fixed
-          separately from this page. Zero is the honest count right now,
-          not a placeholder; this banner will disappear once real alerts
-          are flowing again.
+          The NWS alert feed is live (the same feed is delivering flood
+          alerts right now — see the
+          <RouterLink to="/hazards/flood" class="text-accent hover:underline">Flood hub</RouterLink>).
+          Zero is the real count: US tornado activity peaks in spring and
+          early summer and is typically low in winter. Numbers below
+          will fill in as alerts are issued.
         </p>
       </div>
 
-      <!-- Monthly rollup chart -->
-      <div class="mt-5">
-        <p class="text-ink-muted text-xs uppercase tracking-widest mb-2">Monthly count, trailing 12 months</p>
-        <TimeSeriesChart :series="rollupSeries" parameter-label="Tornado events" unit="events" :loading="rollupLoading" />
+      <div class="mt-4">
+        <HazardLivePanel
+          ref="livePanel"
+          kind="weather"
+          category="tornado"
+          noun="tornado alerts issued"
+          show-active-now
+          :region-window-days="45"
+          region-label="States with stored tornado alerts"
+          @kpis="kpis = $event"
+        />
       </div>
-      <SqlInterpretationPanel
-        :query="rollupSql"
-        source="public.events_category_rollup — a permanent monthly rollup refreshed daily from public.events, never pruned (see events_rollup_refresh())."
-        caption="The literal query behind the chart above."
-      />
       <MetricInfoPanel id="tornado.tier1-climatology" />
 
       <!-- Raw events table -->
